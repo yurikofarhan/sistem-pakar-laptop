@@ -29,7 +29,7 @@
                                 {{ spec.brand }} {{ spec.model }}
                             </h2>
                             <p class="text-3xl font-bold text-indigo-600 dark:text-indigo-400 mt-2">
-                                Rp{{ formatPrice(spec.price) }}
+                                {{ formatRupiah(spec.price) }}
                             </p>
                         </div>
                         <span
@@ -91,6 +91,7 @@
 <script setup lang="ts">
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { route } from '@/route';
+import { formatRupiah } from '@/utils/format';
 
 interface LaptopSpec {
     id: number;
@@ -109,9 +110,4 @@ interface LaptopSpec {
 defineProps<{
     spec: LaptopSpec;
 }>();
-
-const formatPrice = (price: string | number): string => {
-    const numPrice = typeof price === 'string' ? parseFloat(price) : price;
-    return numPrice.toLocaleString('id-ID');
-};
 </script>

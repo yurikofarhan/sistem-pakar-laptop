@@ -137,13 +137,15 @@
                             :class="link.active
                                 ? 'bg-indigo-600 text-white'
                                 : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'"
-                            v-html="link.label"
-                        />
+                        >
+                            {{ link.label }}
+                        </inertia-link>
                         <span
                             v-else
                             class="px-3 py-1 text-sm text-gray-400 dark:text-gray-600"
-                            v-html="link.label"
-                        />
+                        >
+                            {{ link.label }}
+                        </span>
                     </template>
                 </div>
             </div>

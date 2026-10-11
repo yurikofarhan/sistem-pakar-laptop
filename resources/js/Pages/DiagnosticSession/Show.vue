@@ -95,7 +95,7 @@
                                         Data laptop tidak tersedia (ID: {{ recommendation.laptop_spec_id }})
                                     </h3>
                                     <p v-if="recommendation.laptopSpec?.price" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">
-                                        Rp{{ formatPrice(recommendation.laptopSpec.price) }}
+                                        {{ formatRupiah(recommendation.laptopSpec.price) }}
                                     </p>
                                     <p v-else class="text-sm font-medium text-red-600 dark:text-red-400 mt-1">
                                         Harga tidak tersedia
@@ -224,6 +224,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
+import { formatRupiah } from '@/utils/format';
 import type { DiagnosticSession } from '@/types/diagnostic-session';
 
 const props = defineProps<{
@@ -286,23 +287,16 @@ const formatBudget = (raw: string | null): string => {
     if (!raw) return 'Tidak tersedia';
     const trimmed = raw.trim();
     if (trimmed.startsWith('<')) {
-        return `< Rp${formatPrice(trimmed.slice(1).trim())}`;
+        return `< ${formatRupiah(trimmed.slice(1).trim())}`;
     }
     if (trimmed.startsWith('>')) {
-        return `> Rp${formatPrice(trimmed.slice(1).trim())}`;
+        return `> ${formatRupiah(trimmed.slice(1).trim())}`;
     }
     const parts = trimmed.split('-').map((p) => p.trim()).filter(Boolean);
     if (parts.length === 2) {
-        return `Rp${formatPrice(parts[0])} - Rp${formatPrice(parts[1])}`;
+        return `${formatRupiah(parts[0])} - ${formatRupiah(parts[1])}`;
     }
     return trimmed;
-};
-
-const formatPrice = (price: string | number | null): string => {
-    if (price === null || price === undefined || price === '') return 'Tidak tersedia';
-    const numPrice = typeof price === 'string' ? parseFloat(price) : price;
-    if (Number.isNaN(numPrice)) return 'Tidak tersedia';
-    return numPrice.toLocaleString('id-ID');
 };
 
 const startNewDiagnostic = () => {
