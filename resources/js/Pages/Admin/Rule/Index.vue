@@ -39,12 +39,12 @@
                             <option value="1">Aktif</option>
                             <option value="0">Nonaktif</option>
                         </select>
-                        <button
-                            type="submit"
-                            class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
-                        >
+                        <Button type="submit" variant="secondary">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                            </svg>
                             Filter
-                        </button>
+                        </Button>
                     </div>
                 </form>
             </div>
@@ -212,6 +212,7 @@ import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import Button from '@/components/Button.vue';
 
 interface Rule {
     id: number;

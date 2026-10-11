@@ -1,5 +1,8 @@
 <template>
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div class="relative min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+        <div class="absolute top-4 right-4">
+            <ThemeToggle />
+        </div>
         <div class="sm:mx-auto sm:w-full sm:max-w-md">
             <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
                 Masuk ke Akun Anda
@@ -79,6 +82,7 @@ import { ref, reactive } from 'vue';
 import { route } from '@/route';
 import CheckboxInput from '@/components/CheckboxInput.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
+import ThemeToggle from '@/components/ThemeToggle.vue';
 
 interface FormState {
     email: string;

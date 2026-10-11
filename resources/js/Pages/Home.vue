@@ -2,7 +2,8 @@
     <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <!-- Auth Header -->
-            <div class="flex justify-end mb-4">
+            <div class="flex justify-end items-center gap-4 mb-4">
+                <ThemeToggle />
                 <div v-if="$page.props.auth.user" class="flex items-center gap-4">
                     <span class="text-sm text-gray-600 dark:text-gray-400">
                         {{ $page.props.auth.user.name }}
@@ -105,6 +106,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
+import ThemeToggle from '@/components/ThemeToggle.vue';
 
 defineProps<{
     title?: string;

@@ -40,6 +40,7 @@
                         </div>
                     </div>
                     <div class="hidden sm:ml-6 sm:flex sm:items-center">
+                        <ThemeToggle class="mr-4" />
                         <div class="text-sm text-gray-600 dark:text-gray-400 mr-4">
                             {{ $page.props.auth.user?.name }}
                         </div>
@@ -118,6 +119,9 @@
                             Logout
                         </button>
                     </form>
+                    <div class="px-4 pt-2">
+                        <ThemeToggle />
+                    </div>
                 </div>
             </div>
         </nav>
@@ -132,6 +136,7 @@
 import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
+import ThemeToggle from '@/components/ThemeToggle.vue';
 
 const mobileMenuOpen = ref(false);
 

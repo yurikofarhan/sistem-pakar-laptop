@@ -1,5 +1,8 @@
 <template>
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div class="relative min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div class="absolute top-4 right-4">
+            <ThemeToggle />
+        </div>
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
                 <div class="px-6 py-8 border-b border-gray-200 dark:border-gray-700">
@@ -24,7 +27,7 @@
                                     name="brand"
                                     value="any"
                                     v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Tidak ada preferensi</span>
                             </label>
@@ -34,7 +37,7 @@
                                     name="brand"
                                     value="ASUS"
                                     v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">ASUS</span>
                             </label>
@@ -44,7 +47,7 @@
                                     name="brand"
                                     value="Lenovo"
                                     v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Lenovo</span>
                             </label>
@@ -54,7 +57,7 @@
                                     name="brand"
                                     value="Acer"
                                     v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Acer</span>
                             </label>
@@ -74,7 +77,7 @@
                                     name="processor"
                                     value="Intel Core i3"
                                     v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Intel Core i3 (untuk tugas ringan)</span>
                             </label>
@@ -84,7 +87,7 @@
                                     name="processor"
                                     value="Intel Core i5"
                                     v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Intel Core i5 (untuk tugas sedang)</span>
                             </label>
@@ -94,7 +97,7 @@
                                     name="processor"
                                     value="Intel Core i7"
                                     v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Intel Core i7 (untuk tugas berat)</span>
                             </label>
@@ -104,7 +107,7 @@
                                     name="processor"
                                     value="AMD Ryzen 3"
                                     v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">AMD Ryzen 3 (untuk tugas ringan)</span>
                             </label>
@@ -114,7 +117,7 @@
                                     name="processor"
                                     value="AMD Ryzen 5"
                                     v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">AMD Ryzen 5 (untuk tugas sedang)</span>
                             </label>
@@ -134,7 +137,7 @@
                                     name="ram_gb"
                                     value="4"
                                     v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">4 GB (untuk tugas sangat ringan)</span>
                             </label>
@@ -144,7 +147,7 @@
                                     name="ram_gb"
                                     value="8"
                                     v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">8 GB (standar untuk mahasiswa)</span>
                             </label>
@@ -154,7 +157,7 @@
                                     name="ram_gb"
                                     value="16"
                                     v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">16 GB (untuk multitasking berat)</span>
                             </label>
@@ -164,7 +167,7 @@
                                     name="ram_gb"
                                     value="32"
                                     v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">32 GB (untuk development/VM)</span>
                             </label>
@@ -184,7 +187,7 @@
                                     name="storage_gb"
                                     value="256"
                                     v-model="form.storage_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">256 GB SSD (untuk sistem operasi dan file)</span>
                             </label>
@@ -194,7 +197,7 @@
                                     name="storage_gb"
                                     value="512"
                                     v-model="form.storage_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">512 GB SSD (cukup untuk mahasiswa)</span>
                             </label>
@@ -204,7 +207,7 @@
                                     name="storage_gb"
                                     value="1000"
                                     v-model="form.storage_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">1 TB SSD (untuk storage besar)</span>
                             </label>
@@ -224,7 +227,7 @@
                                     name="budget_range"
                                     value="< 10000000"
                                     v-model="form.budget_range"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Kurang dari Rp10.000.000</span>
                             </label>
@@ -234,7 +237,7 @@
                                     name="budget_range"
                                     value="10000000 - 15000000"
                                     v-model="form.budget_range"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Rp10.000.000 - Rp15.000.000</span>
                             </label>
@@ -244,7 +247,7 @@
                                     name="budget_range"
                                     value="> 15000000"
                                     v-model="form.budget_range"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Lebih dari Rp15.000.000</span>
                             </label>
@@ -264,7 +267,7 @@
                                     name="usage"
                                     value="kuliah"
                                     v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Kuliah dan tugas kampus</span>
                             </label>
@@ -274,7 +277,7 @@
                                     name="usage"
                                     value="programming"
                                     v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Programming dan development</span>
                             </label>
@@ -284,7 +287,7 @@
                                     name="usage"
                                     value="content-creation"
                                     v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Content creation (desain, video)</span>
                             </label>
@@ -294,7 +297,7 @@
                                     name="usage"
                                     value="gaming"
                                     v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Gaming</span>
                             </label>
@@ -314,7 +317,7 @@
                                     name="portability"
                                     value="high"
                                     v-model="form.portability"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Sangat penting (ringan, sering dibawa)</span>
                             </label>
@@ -324,7 +327,7 @@
                                     name="portability"
                                     value="medium"
                                     v-model="form.portability"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Cukup penting (kadang dibawa)</span>
                             </label>
@@ -334,7 +337,7 @@
                                     name="portability"
                                     value="low"
                                     v-model="form.portability"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
                                 <span class="ml-2 text-gray-700 dark:text-gray-300">Tidak terlalu penting (dikantor)</span>
                             </label>
@@ -370,6 +373,7 @@ import { router } from '@inertiajs/vue3';
 import { ref, reactive } from 'vue';
 import { route } from '@/route';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
+import ThemeToggle from '@/components/ThemeToggle.vue';
 
 interface FormState {
     brand: string | null;
