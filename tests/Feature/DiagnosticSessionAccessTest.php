@@ -26,6 +26,21 @@ class DiagnosticSessionAccessTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_create_page_does_not_send_laptop_catalog_payload(): void
+    {
+        // Form diagnosis hanya memakai input_facts; katalog laptop tidak
+        // dipakai halaman ini sehingga tidak boleh ikut dikirim.
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('diagnostic-sessions.create'));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('DiagnosticSession/Create')
+            ->missing('laptopSpecs')
+        );
+    }
+
     public function test_guest_cannot_access_diagnostic_session_index(): void
     {
         $response = $this->get(route('diagnostic-sessions.index'));

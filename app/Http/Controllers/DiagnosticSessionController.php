@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\DiagnosticSession;
-use App\Models\LaptopSpec;
 use App\Models\Recommendation;
 use App\Services\ForwardChainingService;
 use Illuminate\Http\JsonResponse;
@@ -18,11 +17,9 @@ class DiagnosticSessionController extends Controller
      */
     public function create()
     {
-        $laptopSpecs = LaptopSpec::where('is_active', true)->get();
-
-        return inertia('DiagnosticSession/Create', [
-            'laptopSpecs' => $laptopSpecs,
-        ]);
+        // Form diagnosis hanya menerima fakta mentah (input_facts);
+        // katalog laptop tidak dipakai halaman ini sehingga tidak dikirim.
+        return inertia('DiagnosticSession/Create');
     }
 
     /**
@@ -214,6 +211,10 @@ class DiagnosticSessionController extends Controller
     public function showApi(string $id): JsonResponse
     {
         $session = DiagnosticSession::with(['user', 'recommendations.laptopSpec'])->findOrFail($id);
+
+        // Otorisasi lewat DiagnosticSessionPolicy::view (hanya pemilik sesi),
+        // sama dengan alur web show(). Non-pemilik -> 403.
+        Gate::authorize('view', $session);
 
         return response()->json([
             'success' => true,

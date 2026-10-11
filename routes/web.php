@@ -3,7 +3,6 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DiagnosticSessionController;
-use App\Http\Controllers\LaptopSpecController;
 use App\Services\ExampleService;
 use App\Services\ForwardChainingService;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +35,8 @@ if (app()->environment('local')) {
 }
 
 Route::middleware('auth')->group(function () {
-    Route::resource('laptop-specs', LaptopSpecController::class);
+    // Route resource `laptop-specs` dihapus: merender halaman LaptopSpec/Index
+    // yang tidak pernah ada di resources/js/Pages (dead route, 500).
+    // CRUD laptop yang valid tetap di routes/admin.php (admin.laptops.*).
     Route::resource('diagnostic-sessions', DiagnosticSessionController::class);
 });

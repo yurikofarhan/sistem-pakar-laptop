@@ -249,4 +249,58 @@ class DiagnosticSessionApiTest extends TestCase
             'errors' => ['input_facts'],
         ]);
     }
+
+    public function test_show_api_allows_owner_to_read_own_session(): void
+    {
+        $user = User::factory()->create();
+
+        $session = DiagnosticSession::create([
+            'user_id' => $user->id,
+            'input_facts' => ['budget' => 15000000],
+            'status' => 'completed',
+        ]);
+
+        $response = $this->actingAs($user)->getJson("/api/diagnostic-sessions/{$session->id}");
+
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
+            'success',
+            'data' => ['id', 'user_id'],
+        ]);
+        $this->assertTrue($response->json('success'));
+        $response->assertJsonPath('data.id', $session->id);
+    }
+
+    public function test_show_api_forbids_other_user_from_reading_session(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+
+        $session = DiagnosticSession::create([
+            'user_id' => $owner->id,
+            'input_facts' => ['budget' => 15000000],
+            'status' => 'completed',
+        ]);
+
+        // Pengguna lain login, tetapi bukan pemilik sesi -> 403 (policy view).
+        $response = $this->actingAs($other)->getJson("/api/diagnostic-sessions/{$session->id}");
+
+        $response->assertStatus(403);
+    }
+
+    public function test_show_api_requires_authentication(): void
+    {
+        $owner = User::factory()->create();
+
+        $session = DiagnosticSession::create([
+            'user_id' => $owner->id,
+            'input_facts' => ['budget' => 15000000],
+            'status' => 'completed',
+        ]);
+
+        // Middleware route: auth:sanctum -> 401 untuk tamu.
+        $response = $this->getJson("/api/diagnostic-sessions/{$session->id}");
+
+        $response->assertStatus(401);
+    }
 }
