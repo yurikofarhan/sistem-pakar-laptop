@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\SortsRequests;
 use App\Models\LaptopSpec;
 use Illuminate\Http\Request;
 
 class LaptopSpecController extends Controller
 {
+    use SortsRequests;
+
+    /** Kolom yang boleh diurutkan di halaman daftar (whitelist). */
+    private const INDEX_SORTABLE = ['brand', 'model', 'price', 'created_at'];
+
     /**
      * Display a listing of laptop specs.
      */
@@ -24,11 +30,21 @@ class LaptopSpecController extends Controller
             });
         }
 
+        if ($request->filled('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
+        [$sortColumn, $sortDirection] = $this->resolveSort($request, self::INDEX_SORTABLE, 'price');
+        $query->orderBy($sortColumn, $sortDirection)
+            ->orderBy('id', 'asc'); // tiebreaker deterministik
+
         return inertia('Admin/Laptop/Index', [
-            'specs' => $query->orderBy('price', 'asc')->paginate(15)->withQueryString(),
+            'specs' => $query->paginate($this->resolvePerPage($request))->withQueryString(),
             'filters' => [
                 'search' => $request->search,
+                'is_active' => $request->input('is_active'),
             ],
+            'sort' => ($sortDirection === 'desc' ? '-' : '') . $sortColumn,
         ]);
     }
 

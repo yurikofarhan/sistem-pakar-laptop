@@ -21,42 +21,39 @@
                 </inertia-link>
             </div>
 
-            <!-- Filters -->
+            <!-- Filters (debounce pencarian 300ms) -->
             <div class="mb-6">
-                <form @submit.prevent="applyFilters">
-                    <div class="flex gap-4">
-                        <input
-                            v-model="searchQuery"
-                            type="text"
-                            placeholder="Cari nama atau deskripsi..."
-                            class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
-                        />
-                        <select
-                            v-model="statusFilter"
-                            class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="1">Aktif</option>
-                            <option value="0">Nonaktif</option>
-                        </select>
-                        <Button type="submit" variant="secondary">
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                            </svg>
-                            Filter
-                        </Button>
-                    </div>
+                <form @submit.prevent="applySearchNow" class="flex flex-col gap-3 sm:flex-row">
+                    <TextInput
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="Cari nama atau deskripsi..."
+                        aria-label="Cari aturan"
+                        class="flex-1"
+                    />
+                    <SelectInput
+                        v-model="statusFilter"
+                        aria-label="Filter status"
+                        class="sm:w-44"
+                        :options="statusOptions"
+                    />
+                    <Button type="submit" variant="secondary">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                        </svg>
+                        Filter
+                    </Button>
                 </form>
             </div>
 
             <!-- Rules List -->
             <div v-if="rules.data.length > 0" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
-                    <table class="w-full">
+                    <table class="w-full min-w-[720px]">
                         <thead class="bg-gray-50 dark:bg-gray-900/50">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nama</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Prioritas</th>
+                                <SortableHeader label="Nama" column="name" :sort="sort" @sort-change="onSortChange" />
+                                <SortableHeader label="Prioritas" column="priority" :sort="sort" @sort-change="onSortChange" />
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Kondisi</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Kesimpulan</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
@@ -66,25 +63,32 @@
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             <tr v-for="rule in rules.data" :key="rule.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                                 <td class="px-6 py-4">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-white">
+                                    <div
+                                        class="text-sm font-medium text-gray-900 dark:text-white max-w-[16rem] truncate"
+                                        :title="rule.name"
+                                    >
                                         {{ rule.name }}
                                     </div>
-                                    <div v-if="rule.description" class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    <div
+                                        v-if="rule.description"
+                                        class="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-[16rem] truncate"
+                                        :title="rule.description"
+                                    >
                                         {{ rule.description }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400">
+                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                         {{ rule.priority }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400">
+                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                         {{ rule.conditions_count }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400">
+                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                         {{ rule.conclusions_count }}
                                     </div>
                                 </td>
@@ -127,30 +131,27 @@
                     </table>
                 </div>
 
-                <!-- Pagination -->
-                <div v-if="rules.links && rules.links.length > 3" class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-center gap-1">
-                    <template v-for="(link, index) in rules.links" :key="index">
-                        <inertia-link
-                            v-if="link.url"
-                            :href="link.url"
-                            class="px-3 py-1 text-sm rounded-md"
-                            :class="link.active
-                                ? 'bg-indigo-600 text-white'
-                                : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'"
-                        >
-                            {{ link.label }}
-                        </inertia-link>
-                        <span
-                            v-else
-                            class="px-3 py-1 text-sm text-gray-400 dark:text-gray-600"
-                        >
-                            {{ link.label }}
-                        </span>
-                    </template>
+                <!-- Pagination + rentang data + per-page -->
+                <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                    <Pagination :links="rules.links" :meta="paginationMeta" />
                 </div>
             </div>
 
-            <!-- Empty State -->
+            <!-- Empty state: hasil filter vs data benar-benar kosong -->
+            <div v-else-if="filtersActive" class="text-center py-12">
+                <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                    Tidak Ada Hasil
+                </h3>
+                <p class="text-gray-500 dark:text-gray-400 mb-6">
+                    Tidak ada aturan yang cocok dengan pencarian atau filter status Anda.
+                </p>
+                <Button variant="secondary" @click="resetFilters">Reset Filter</Button>
+            </div>
             <div v-else class="text-center py-12">
                 <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
                     <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -208,11 +209,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Button from '@/components/Button.vue';
+import Pagination from '@/components/Pagination.vue';
+import SelectInput from '@/components/SelectInput.vue';
+import SortableHeader from '@/components/SortableHeader.vue';
+import TextInput from '@/components/TextInput.vue';
+import type { PaginationLink } from '@/types/pagination';
 
 interface Rule {
     id: number;
@@ -226,12 +232,11 @@ interface Rule {
 
 interface PaginatedRules {
     data: Rule[];
-    links: Array<{
-        url: string | null;
-        label: string;
-        active: boolean;
-    }>;
+    links: PaginationLink[];
     total: number;
+    from: number | null;
+    to: number | null;
+    per_page: number;
 }
 
 const props = defineProps<{
@@ -240,22 +245,87 @@ const props = defineProps<{
         search: string | null;
         is_active: string | null;
     };
+    sort: string;
 }>();
+
+const statusOptions = [
+    { value: '', label: 'Semua Status' },
+    { value: '1', label: 'Aktif' },
+    { value: '0', label: 'Nonaktif' },
+];
 
 const searchQuery = ref(props.filters.search || '');
 const statusFilter = ref(props.filters.is_active || '');
+const sort = ref(props.sort);
 const deleteTarget = ref<Rule | null>(null);
 const isDeleting = ref(false);
 
+const filtersActive = computed(() => Boolean(props.filters.search || props.filters.is_active));
+
+const paginationMeta = computed(() => ({
+    from: props.rules.from,
+    to: props.rules.to,
+    total: props.rules.total,
+    perPage: props.rules.per_page,
+}));
+
+/** Terapkan filter + sorting; selalu mulai dari halaman pertama. */
 const applyFilters = () => {
     router.get(
         route('admin.rules.index'),
         {
             search: searchQuery.value || undefined,
-            is_active: statusFilter.value || undefined,
+            is_active: statusFilter.value === '' ? undefined : statusFilter.value,
+            sort: sort.value === '-priority' ? undefined : sort.value,
+            per_page: props.rules.per_page,
         },
-        { preserveState: true }
+        { preserveState: true, preserveScroll: true }
     );
+};
+
+// Pencarian debounce 300ms agar tidak mengirim request berlebihan.
+let searchDebounce: ReturnType<typeof setTimeout> | null = null;
+let lastAppliedSearch = searchQuery.value;
+
+watch(searchQuery, (value) => {
+    if (searchDebounce !== null) clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+        searchDebounce = null;
+        if (value === lastAppliedSearch) return;
+        lastAppliedSearch = value;
+        applyFilters();
+    }, 300);
+});
+
+onUnmounted(() => {
+    if (searchDebounce !== null) clearTimeout(searchDebounce);
+});
+
+// Filter status langsung diterapkan saat berubah.
+watch(statusFilter, () => {
+    lastAppliedSearch = searchQuery.value;
+    applyFilters();
+});
+
+const applySearchNow = () => {
+    if (searchDebounce !== null) {
+        clearTimeout(searchDebounce);
+        searchDebounce = null;
+    }
+    lastAppliedSearch = searchQuery.value;
+    applyFilters();
+};
+
+const onSortChange = (value: string) => {
+    sort.value = value;
+    applyFilters();
+};
+
+const resetFilters = () => {
+    searchQuery.value = '';
+    statusFilter.value = '';
+    lastAppliedSearch = '';
+    applyFilters();
 };
 
 const confirmDelete = (rule: Rule) => {

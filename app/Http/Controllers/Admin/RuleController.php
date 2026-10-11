@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Concerns\SortsRequests;
 use App\Models\Rule;
 use App\Models\RuleCondition;
 use App\Models\RuleConclusion;
@@ -11,6 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class RuleController extends Controller
 {
+    use SortsRequests;
+
+    /** Kolom yang boleh diurutkan di halaman daftar (whitelist). */
+    private const INDEX_SORTABLE = ['name', 'priority'];
     private const SUPPORTED_OPERATORS = [
         'equals',
         'not_equals',
@@ -44,16 +49,21 @@ class RuleController extends Controller
             });
         }
 
-        if ($request->has('is_active')) {
+        if ($request->filled('is_active')) {
             $query->where('is_active', $request->boolean('is_active'));
         }
 
+        [$sortColumn, $sortDirection] = $this->resolveSort($request, self::INDEX_SORTABLE, 'priority', 'desc');
+        $query->orderBy($sortColumn, $sortDirection)
+            ->orderBy('id', 'asc'); // tiebreaker deterministik
+
         return inertia('Admin/Rule/Index', [
-            'rules' => $query->orderBy('priority', 'desc')->paginate(15)->withQueryString(),
+            'rules' => $query->paginate($this->resolvePerPage($request))->withQueryString(),
             'filters' => [
                 'search' => $request->search,
-                'is_active' => $request->is_active,
+                'is_active' => $request->input('is_active'),
             ],
+            'sort' => ($sortDirection === 'desc' ? '-' : '') . $sortColumn,
         ]);
     }
 

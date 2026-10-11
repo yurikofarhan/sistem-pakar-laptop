@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SortsRequests;
 use App\Models\DiagnosticSession;
 use App\Models\Recommendation;
 use App\Services\ForwardChainingService;
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Gate;
 
 class DiagnosticSessionController extends Controller
 {
+    use SortsRequests;
+
+    /** Kolom yang boleh diurutkan di halaman riwayat (whitelist). */
+    private const INDEX_SORTABLE = ['created_at'];
     /**
      * Display the create form.
      */
@@ -27,20 +32,41 @@ class DiagnosticSessionController extends Controller
      */
     public function index(Request $request)
     {
-        $query = DiagnosticSession::with(['user', 'recommendations.laptopSpec'])
+        $query = DiagnosticSession::query()
             ->where('user_id', $request->user()->id);
 
-        if ($request->has('status')) {
+        // Pencarian pada fakta keperluan penggunaan (usage) di input_facts.
+        if ($request->filled('search')) {
+            $search = mb_strtolower(trim($request->search));
+            $query->whereRaw('lower(input_facts->>?) like ?', ['usage', "%{$search}%"]);
+        }
+
+        if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        $paginated = $query->orderBy('created_at', 'desc')->paginate(15);
+        [$sortColumn, $sortDirection] = $this->resolveSort($request, self::INDEX_SORTABLE, 'created_at', 'desc');
+        $query->orderBy($sortColumn, $sortDirection)
+            ->orderBy('id', 'desc'); // tiebreaker deterministik
+
+        // Payload ringkas: halaman riwayat hanya butuh kolom inti sesi,
+        // rekomendasi berperingkat, dan spec (brand/model) rekomendasi utama.
+        $paginated = $query
+            ->select(['id', 'user_id', 'status', 'input_facts', 'created_at'])
+            ->with([
+                'recommendations' => fn ($q) => $q
+                    ->select(['id', 'diagnostic_session_id', 'laptop_spec_id', 'rank', 'match_details'])
+                    ->orderBy('rank'),
+                'recommendations.laptopSpec' => fn ($q) => $q->select(['id', 'brand', 'model']),
+            ])
+            ->paginate($this->resolvePerPage($request))
+            ->withQueryString();
 
         // Normalisasi relasi ke camelCase untuk props Vue (laptopSpec).
         $paginated->getCollection()->transform(function ($session) {
             $session->setRelation(
                 'recommendations',
-                $session->recommendations->map(function ($rec) {
+                $session->recommendations->sortBy('rank')->values()->map(function ($rec) {
                     $rec->setAttribute('laptopSpec', $rec->getRelationValue('laptopSpec'));
 
                     return $rec;
@@ -52,6 +78,11 @@ class DiagnosticSessionController extends Controller
 
         return inertia('DiagnosticSession/Index', [
             'sessions' => $paginated,
+            'filters' => [
+                'search' => $request->search,
+                'status' => $request->status,
+            ],
+            'sort' => ($sortDirection === 'desc' ? '-' : '') . $sortColumn,
         ]);
     }
 

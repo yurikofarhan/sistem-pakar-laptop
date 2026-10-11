@@ -12,33 +12,37 @@
                 </template>
             </PageHeader>
 
-            <!-- Search -->
+            <!-- Search + filter status (debounce pencarian 300ms) -->
             <div class="mb-6">
-                <form @submit.prevent="applySearch">
-                    <div class="flex gap-3">
-                        <TextInput
-                            v-model="searchQuery"
-                            type="text"
-                            placeholder="Cari brand, model, atau processor..."
-                            aria-label="Cari laptop"
-                            class="flex-1"
-                        />
-                        <Button type="submit" variant="secondary">Cari</Button>
-                    </div>
+                <form @submit.prevent="applySearchNow" class="flex flex-col gap-3 sm:flex-row">
+                    <TextInput
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="Cari brand, model, atau processor..."
+                        aria-label="Cari laptop"
+                        class="flex-1"
+                    />
+                    <SelectInput
+                        v-model="statusFilter"
+                        aria-label="Filter status"
+                        class="sm:w-44"
+                        :options="statusOptions"
+                    />
+                    <Button type="submit" variant="secondary">Cari</Button>
                 </form>
             </div>
 
             <!-- Table -->
             <Card v-if="specs.data.length > 0" :padded="false">
                 <div class="overflow-x-auto">
-                    <table class="w-full">
+                    <table class="w-full min-w-[760px]">
                         <thead class="bg-gray-50 dark:bg-gray-900/50">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Brand & Model</th>
+                                <SortableHeader label="Brand & Model" column="brand" :sort="sort" @sort-change="onSortChange" />
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Processor</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">RAM</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Storage</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Harga</th>
+                                <SortableHeader label="Harga" column="price" :sort="sort" @sort-change="onSortChange" />
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                                 <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
                             </tr>
@@ -46,27 +50,33 @@
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             <tr v-for="spec in specs.data" :key="spec.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                                 <td class="px-6 py-4">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-white">
+                                    <div
+                                        class="text-sm font-medium text-gray-900 dark:text-white max-w-[14rem] truncate"
+                                        :title="`${spec.brand} ${spec.model}`"
+                                    >
                                         {{ spec.brand }} {{ spec.model }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400">
+                                    <div
+                                        class="text-sm text-gray-600 dark:text-gray-400 max-w-[12rem] truncate"
+                                        :title="spec.processor"
+                                    >
                                         {{ spec.processor }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400">
+                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                         {{ spec.ram_gb }} GB
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400">
+                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                         {{ spec.storage_gb }} GB
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-white">
+                                    <div class="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap">
                                         {{ formatRupiah(spec.price) }}
                                     </div>
                                 </td>
@@ -103,20 +113,26 @@
                     </table>
                 </div>
 
-                <!-- Pagination -->
-                <div
-                    v-if="specs.links && specs.links.length > 3"
-                    class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-center"
-                >
-                    <Pagination :links="specs.links" />
+                <!-- Pagination + rentang data + per-page -->
+                <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                    <Pagination :links="specs.links" :meta="paginationMeta" />
                 </div>
             </Card>
 
-            <!-- Empty State -->
+            <!-- Empty state: hasil filter vs data benar-benar kosong -->
+            <EmptyState
+                v-else-if="filtersActive"
+                title="Tidak Ada Hasil"
+                description="Tidak ada laptop yang cocok dengan pencarian atau filter status Anda."
+            >
+                <template #action>
+                    <Button variant="secondary" @click="resetFilters">Reset Filter</Button>
+                </template>
+            </EmptyState>
             <EmptyState
                 v-else
                 title="Belum Ada Laptop"
-                description="Tidak ada laptop yang terdaftar atau sesuai pencarian Anda."
+                description="Belum ada laptop yang terdaftar."
             >
                 <template #action>
                     <Button :href="route('admin.laptops.create')" variant="primary">
@@ -145,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
@@ -155,6 +171,8 @@ import ConfirmModal from '@/components/ConfirmModal.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
+import SelectInput from '@/components/SelectInput.vue';
+import SortableHeader from '@/components/SortableHeader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import TextInput from '@/components/TextInput.vue';
 import { formatRupiah } from '@/utils/format';
@@ -175,25 +193,98 @@ interface PaginatedSpecs {
     data: LaptopSpec[];
     links: PaginationLink[];
     total: number;
+    from: number | null;
+    to: number | null;
+    per_page: number;
 }
 
 const props = defineProps<{
     specs: PaginatedSpecs;
     filters: {
         search: string | null;
+        is_active: string | null;
     };
+    sort: string;
 }>();
 
+const statusOptions = [
+    { value: '', label: 'Semua Status' },
+    { value: '1', label: 'Aktif' },
+    { value: '0', label: 'Nonaktif' },
+];
+
 const searchQuery = ref(props.filters.search || '');
+const statusFilter = ref(props.filters.is_active || '');
+const sort = ref(props.sort);
 const deleteTarget = ref<LaptopSpec | null>(null);
 const isDeleting = ref(false);
 
-const applySearch = () => {
+const filtersActive = computed(() => Boolean(props.filters.search || props.filters.is_active));
+
+const paginationMeta = computed(() => ({
+    from: props.specs.from,
+    to: props.specs.to,
+    total: props.specs.total,
+    perPage: props.specs.per_page,
+}));
+
+/** Terapkan filter + sorting; selalu mulai dari halaman pertama. */
+const applyFilters = () => {
     router.get(
         route('admin.laptops.index'),
-        { search: searchQuery.value },
-        { preserveState: true }
+        {
+            search: searchQuery.value || undefined,
+            is_active: statusFilter.value === '' ? undefined : statusFilter.value,
+            sort: sort.value === 'price' ? undefined : sort.value,
+            per_page: props.specs.per_page,
+        },
+        { preserveState: true, preserveScroll: true }
     );
+};
+
+// Pencarian debounce 300ms agar tidak mengirim request berlebihan.
+let searchDebounce: ReturnType<typeof setTimeout> | null = null;
+let lastAppliedSearch = searchQuery.value;
+
+watch(searchQuery, (value) => {
+    if (searchDebounce !== null) clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+        searchDebounce = null;
+        if (value === lastAppliedSearch) return;
+        lastAppliedSearch = value;
+        applyFilters();
+    }, 300);
+});
+
+onUnmounted(() => {
+    if (searchDebounce !== null) clearTimeout(searchDebounce);
+});
+
+// Filter status langsung diterapkan saat berubah.
+watch(statusFilter, () => {
+    lastAppliedSearch = searchQuery.value;
+    applyFilters();
+});
+
+const applySearchNow = () => {
+    if (searchDebounce !== null) {
+        clearTimeout(searchDebounce);
+        searchDebounce = null;
+    }
+    lastAppliedSearch = searchQuery.value;
+    applyFilters();
+};
+
+const onSortChange = (value: string) => {
+    sort.value = value;
+    applyFilters();
+};
+
+const resetFilters = () => {
+    searchQuery.value = '';
+    statusFilter.value = '';
+    lastAppliedSearch = '';
+    applyFilters();
 };
 
 const confirmDelete = (spec: LaptopSpec) => {

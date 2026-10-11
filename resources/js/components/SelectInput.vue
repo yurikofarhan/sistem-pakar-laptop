@@ -6,6 +6,13 @@
         @change="onChange"
     >
         <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
+        <option
+            v-for="option in options"
+            :key="String(option.value)"
+            :value="option.value"
+        >
+            {{ option.label }}
+        </option>
         <slot />
     </select>
 </template>
