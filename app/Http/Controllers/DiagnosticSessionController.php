@@ -151,11 +151,13 @@ class DiagnosticSessionController extends Controller
 
             DB::commit();
 
-            return redirect()->route('diagnostic-sessions.show', $session);
+            return redirect()->route('diagnostic-sessions.show', $session)
+                ->with('success', 'Diagnosis selesai. Berikut rekomendasi untuk Anda.');
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Diagnosis failed: ' . $e->getMessage());
+            // Jangan menampilkan exception mentah ke pengguna.
+            return back()->with('error', 'Terjadi kesalahan saat memproses diagnosis. Silakan coba lagi.');
         }
     }
 

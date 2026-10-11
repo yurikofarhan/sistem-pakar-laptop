@@ -1,38 +1,6 @@
 <template>
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <AppLayout>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <!-- Auth Header -->
-            <div class="flex justify-end items-center gap-4 mb-4">
-                <ThemeToggle />
-                <div v-if="$page.props.auth.user" class="flex items-center gap-4">
-                    <span class="text-sm text-gray-600 dark:text-gray-400">
-                        {{ $page.props.auth.user.name }}
-                    </span>
-                    <form @submit.prevent="logout">
-                        <button
-                            type="submit"
-                            class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
-                        >
-                            Logout
-                        </button>
-                    </form>
-                </div>
-                <div v-else class="flex gap-4">
-                    <inertia-link
-                        :href="route('login')"
-                        class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
-                    >
-                        Masuk
-                    </inertia-link>
-                    <inertia-link
-                        :href="route('register')"
-                        class="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
-                    >
-                        Daftar
-                    </inertia-link>
-                </div>
-            </div>
-            
             <div class="text-center">
                 <h1 class="text-4xl font-extrabold text-gray-900 dark:text-white mb-4">
                     Sistem Pakar Pemilihan Laptop
@@ -100,19 +68,14 @@
                 </div>
             </div>
         </div>
-    </div>
+    </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
-import ThemeToggle from '@/components/ThemeToggle.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
 
 defineProps<{
     title?: string;
 }>();
-
-const logout = () => {
-    router.post(route('logout'));
-};
 </script>

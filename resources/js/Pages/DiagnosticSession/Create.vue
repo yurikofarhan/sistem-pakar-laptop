@@ -1,8 +1,5 @@
 <template>
-    <div class="relative min-h-screen bg-gray-50 dark:bg-gray-900">
-        <div class="absolute top-4 right-4">
-            <ThemeToggle />
-        </div>
+    <AppLayout>
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
                 <div class="px-6 py-8 border-b border-gray-200 dark:border-gray-700">
@@ -365,15 +362,15 @@
                 </form>
             </div>
         </div>
-    </div>
+    </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { ref, reactive } from 'vue';
 import { route } from '@/route';
+import AppLayout from '@/Layouts/AppLayout.vue';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
-import ThemeToggle from '@/components/ThemeToggle.vue';
 
 interface FormState {
     brand: string | null;

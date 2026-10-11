@@ -13,6 +13,10 @@ declare module '@inertiajs/core' {
                 email: string;
             } | null;
         };
+        flash: {
+            success: string | null;
+            error: string | null;
+        };
     }
 }
 

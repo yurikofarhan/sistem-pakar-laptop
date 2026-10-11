@@ -59,7 +59,8 @@ class LaptopSpecController extends Controller
 
         LaptopSpec::create($validated);
 
-        return redirect()->route('admin.laptops.index');
+        return redirect()->route('admin.laptops.index')
+            ->with('success', 'Data laptop berhasil ditambahkan.');
     }
 
     /**
@@ -107,7 +108,8 @@ class LaptopSpecController extends Controller
 
         $spec->update($validated);
 
-        return redirect()->route('admin.laptops.index');
+        return redirect()->route('admin.laptops.index')
+            ->with('success', 'Data laptop berhasil diperbarui.');
     }
 
     /**
@@ -118,6 +120,7 @@ class LaptopSpecController extends Controller
         $spec = LaptopSpec::findOrFail($id);
         $spec->update(['is_active' => false]);
 
-        return redirect()->route('admin.laptops.index');
+        return redirect()->route('admin.laptops.index')
+            ->with('success', 'Data laptop berhasil dinonaktifkan.');
     }
 }

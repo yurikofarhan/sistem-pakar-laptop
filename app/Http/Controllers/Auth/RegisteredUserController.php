@@ -42,6 +42,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('diagnostic-sessions.create');
+        return redirect()->route('diagnostic-sessions.create')
+            ->with('success', 'Akun berhasil dibuat. Selamat datang!');
     }
 }

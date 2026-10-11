@@ -1,22 +1,19 @@
 <template>
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <AppLayout>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="flex items-center justify-between mb-8">
                 <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
                     Riwayat Diagnosa
                 </h1>
-                <div class="flex items-center gap-3">
-                    <ThemeToggle />
-                    <inertia-link
-                        :href="route('diagnostic-sessions.create')"
-                        class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
-                    >
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                        </svg>
-                        Mulai Diagnosa Baru
-                    </inertia-link>
-                </div>
+                <inertia-link
+                    :href="route('diagnostic-sessions.create')"
+                    class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
+                >
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    Mulai Diagnosa Baru
+                </inertia-link>
             </div>
 
             <div v-if="sessions.data.length > 0" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
@@ -142,12 +139,12 @@
                 </inertia-link>
             </div>
         </div>
-    </div>
+    </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { route } from '@/route';
-import ThemeToggle from '@/components/ThemeToggle.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
 
 interface DiagnosticSession {
     id: number;

@@ -91,11 +91,12 @@ class RuleController extends Controller
 
             DB::commit();
 
-            return redirect()->route('admin.rules.show', $rule);
+            return redirect()->route('admin.rules.show', $rule)
+                ->with('success', 'Aturan berhasil disimpan.');
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Gagal menyimpan aturan: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Gagal menyimpan aturan. Silakan coba lagi.')->withInput();
         }
     }
 
@@ -154,11 +155,12 @@ class RuleController extends Controller
 
             DB::commit();
 
-            return redirect()->route('admin.rules.show', $rule);
+            return redirect()->route('admin.rules.show', $rule)
+                ->with('success', 'Aturan berhasil diperbarui.');
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Gagal memperbarui aturan: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Gagal memperbarui aturan. Silakan coba lagi.')->withInput();
         }
     }
 
@@ -181,11 +183,12 @@ class RuleController extends Controller
 
             DB::commit();
 
-            return redirect()->route('admin.rules.index');
+            return redirect()->route('admin.rules.index')
+                ->with('success', 'Aturan berhasil dihapus. Riwayat diagnosis lama tetap tersimpan.');
         } catch (\Throwable $e) {
             DB::rollBack();
 
-            return back()->with('error', 'Gagal menghapus aturan: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menghapus aturan. Silakan coba lagi.');
         }
     }
 

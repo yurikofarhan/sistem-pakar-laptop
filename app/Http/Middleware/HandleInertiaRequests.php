@@ -43,6 +43,12 @@ class HandleInertiaRequests extends Middleware
                     'email' => $request->user()->email,
                 ] : null,
             ],
+            // Flash global untuk toast (lihat resources/js/components/Toast.vue).
+            // Hanya string generik — controller tidak menyimpan exception mentah.
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+            ],
         ]);
     }
 }

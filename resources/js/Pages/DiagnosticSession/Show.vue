@@ -1,18 +1,15 @@
 <template>
-    <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <AppLayout>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <!-- Header -->
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden mb-6">
-                <div class="px-6 py-8 border-b border-gray-200 dark:border-gray-700 flex items-start justify-between gap-4">
-                    <div>
-                        <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                            Hasil Diagnosa
-                        </h1>
-                        <p class="text-gray-600 dark:text-gray-400">
-                            Diagnosa selesai. Berikut adalah rekomendasi laptop yang paling cocok untuk Anda.
-                        </p>
-                    </div>
-                    <ThemeToggle class="shrink-0" />
+                <div class="px-6 py-8 border-b border-gray-200 dark:border-gray-700">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                        Hasil Diagnosa
+                    </h1>
+                    <p class="text-gray-600 dark:text-gray-400">
+                        Diagnosa selesai. Berikut adalah rekomendasi laptop yang paling cocok untuk Anda.
+                    </p>
                 </div>
 
                 <!-- Summary -->
@@ -221,14 +218,14 @@
                 </button>
             </div>
         </div>
-    </div>
+    </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
 import { formatRupiah } from '@/utils/format';
-import ThemeToggle from '@/components/ThemeToggle.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
 import type { DiagnosticSession } from '@/types/diagnostic-session';
 
 const props = defineProps<{

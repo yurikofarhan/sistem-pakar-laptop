@@ -32,7 +32,8 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
-        return redirect()->intended(route('diagnostic-sessions.create', absolute: false));
+        return redirect()->intended(route('diagnostic-sessions.create', absolute: false))
+            ->with('success', 'Berhasil masuk ke akun.');
     }
 
     /**
@@ -45,6 +46,6 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect('/')->with('success', 'Berhasil keluar dari akun.');
     }
 }
