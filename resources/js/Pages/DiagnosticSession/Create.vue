@@ -2,6 +2,7 @@
     <AppLayout>
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                <!-- Header + progres -->
                 <div class="px-6 py-8 border-b border-gray-200 dark:border-gray-700">
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
                         Konsultasi Laptop Mahasiswa
@@ -9,355 +10,243 @@
                     <p class="text-gray-600 dark:text-gray-400">
                         Jawab pertanyaan di bawah ini untuk mendapatkan rekomendasi laptop yang paling sesuai dengan kebutuhan akademik Anda.
                     </p>
+
+                    <!-- Indikator progres: Langkah X dari 3 -->
+                    <div class="mt-6">
+                        <div class="flex items-center justify-between text-sm">
+                            <p class="font-medium text-indigo-600 dark:text-indigo-400" aria-live="polite">
+                                Langkah {{ step }} dari {{ totalSteps }}
+                            </p>
+                            <p class="text-gray-500 dark:text-gray-400">
+                                {{ steps[step - 1].title }}
+                            </p>
+                        </div>
+                        <ol class="mt-2 flex gap-2" aria-label="Progres langkah konsultasi">
+                            <li
+                                v-for="(s, index) in steps"
+                                :key="s.title"
+                                class="flex-1 h-1.5 rounded-full transition-colors"
+                                :class="index < step
+                                    ? 'bg-indigo-600 dark:bg-indigo-400'
+                                    : 'bg-gray-200 dark:bg-gray-700'"
+                                :aria-current="index + 1 === step ? 'step' : undefined"
+                            >
+                                <span class="sr-only">
+                                    Langkah {{ index + 1 }}: {{ s.title }}{{ index + 1 === step ? ' (aktif)' : '' }}
+                                </span>
+                            </li>
+                        </ol>
+                    </div>
                 </div>
 
                 <form @submit.prevent="submitForm" class="px-6 py-8 space-y-8">
-                    <!-- Brand Preference -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Apakah Anda memiliki preferensi merek laptop?
-                        </label>
-                        <div class="space-y-2">
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="brand"
-                                    value="any"
-                                    v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                    <!-- Langkah 1: Kebutuhan utama -->
+                    <section v-if="step === 1" aria-labelledby="step-1-title">
+                        <h2 id="step-1-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                            Kebutuhan Utama
+                        </h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                            Untuk keperluan utama apa Anda menggunakan laptop? Pilihan ini menentukan aturan kebutuhan yang dievaluasi.
+                        </p>
+                        <fieldset>
+                            <legend class="sr-only">Kebutuhan utama penggunaan laptop</legend>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <ChoiceCard
+                                    v-for="option in usageOptions"
+                                    :key="option.value"
+                                    name="usage"
+                                    :value="option.value"
+                                    :label="option.label"
+                                    :hint="option.hint"
+                                    v-model="form.usage"
                                 />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Tidak ada preferensi</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="brand"
-                                    value="ASUS"
-                                    v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">ASUS</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="brand"
-                                    value="Lenovo"
-                                    v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Lenovo</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="brand"
-                                    value="Acer"
-                                    v-model="form.brand"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Acer</span>
-                            </label>
-                        </div>
-                        <p v-if="errors.brand" class="mt-1 text-sm text-red-600">{{ errors.brand }}</p>
-                    </div>
+                            </div>
+                        </fieldset>
+                        <p v-if="errors.usage" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.usage }}</p>
+                    </section>
 
-                    <!-- Processor -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Processor apa yang Anda butuhkan?
-                        </label>
-                        <div class="space-y-2">
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="processor"
-                                    value="Intel Core i3"
-                                    v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Intel Core i3 (untuk tugas ringan)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="processor"
-                                    value="Intel Core i5"
-                                    v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Intel Core i5 (untuk tugas sedang)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="processor"
-                                    value="Intel Core i7"
-                                    v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Intel Core i7 (untuk tugas berat)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="processor"
-                                    value="AMD Ryzen 3"
-                                    v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">AMD Ryzen 3 (untuk tugas ringan)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="processor"
-                                    value="AMD Ryzen 5"
-                                    v-model="form.processor"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">AMD Ryzen 5 (untuk tugas sedang)</span>
-                            </label>
-                        </div>
-                        <p v-if="errors.processor" class="mt-1 text-sm text-red-600">{{ errors.processor }}</p>
-                    </div>
+                    <!-- Langkah 2: Spesifikasi -->
+                    <section v-else-if="step === 2" aria-labelledby="step-2-title">
+                        <h2 id="step-2-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                            Spesifikasi Laptop
+                        </h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
+                            Tentukan spesifikasi minimum sesuai kebutuhan Anda.
+                        </p>
 
-                    <!-- RAM -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Berapa RAM minimum yang Anda butuhkan?
-                        </label>
-                        <div class="space-y-2">
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="ram_gb"
-                                    value="4"
-                                    v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">4 GB (untuk tugas sangat ringan)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="ram_gb"
-                                    value="8"
-                                    v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">8 GB (standar untuk mahasiswa)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="ram_gb"
-                                    value="16"
-                                    v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">16 GB (untuk multitasking berat)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="ram_gb"
-                                    value="32"
-                                    v-model="form.ram_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">32 GB (untuk development/VM)</span>
-                            </label>
-                        </div>
-                        <p v-if="errors.ram_gb" class="mt-1 text-sm text-red-600">{{ errors.ram_gb }}</p>
-                    </div>
+                        <div class="space-y-8">
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                    Processor apa yang Anda butuhkan?
+                                </h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <ChoiceCard
+                                        v-for="option in processorOptions"
+                                        :key="option.value"
+                                        name="processor"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        :hint="option.hint"
+                                        v-model="form.processor"
+                                    />
+                                </div>
+                                <p v-if="errors.processor" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.processor }}</p>
+                            </div>
 
-                    <!-- Storage -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Berapa kapasitas penyimpanan minimum?
-                        </label>
-                        <div class="space-y-2">
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="storage_gb"
-                                    value="256"
-                                    v-model="form.storage_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">256 GB SSD (untuk sistem operasi dan file)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="storage_gb"
-                                    value="512"
-                                    v-model="form.storage_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">512 GB SSD (cukup untuk mahasiswa)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="storage_gb"
-                                    value="1000"
-                                    v-model="form.storage_gb"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">1 TB SSD (untuk storage besar)</span>
-                            </label>
-                        </div>
-                        <p v-if="errors.storage_gb" class="mt-1 text-sm text-red-600">{{ errors.storage_gb }}</p>
-                    </div>
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                    Berapa RAM minimum yang Anda butuhkan?
+                                </h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <ChoiceCard
+                                        v-for="option in ramOptions"
+                                        :key="option.value"
+                                        name="ram_gb"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        :hint="option.hint"
+                                        v-model="form.ram_gb"
+                                    />
+                                </div>
+                                <p v-if="errors.ram_gb" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.ram_gb }}</p>
+                            </div>
 
-                    <!-- Budget -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Berapa anggaran maksimal Anda?
-                        </label>
-                        <div class="space-y-2">
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                    Berapa kapasitas penyimpanan minimum?
+                                </h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <ChoiceCard
+                                        v-for="option in storageOptions"
+                                        :key="option.value"
+                                        name="storage_gb"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        :hint="option.hint"
+                                        v-model="form.storage_gb"
+                                    />
+                                </div>
+                                <p v-if="errors.storage_gb" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.storage_gb }}</p>
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                    Apakah Anda memiliki preferensi merek laptop?
+                                    <span class="font-normal text-gray-500 dark:text-gray-400">(opsional)</span>
+                                </h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <ChoiceCard
+                                        v-for="option in brandOptions"
+                                        :key="option.value"
+                                        name="brand"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        :hint="option.hint"
+                                        v-model="form.brand"
+                                    />
+                                </div>
+                                <p v-if="errors.brand" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.brand }}</p>
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                    Seberapa penting portabilitas untuk Anda?
+                                    <span class="font-normal text-gray-500 dark:text-gray-400">(opsional)</span>
+                                </h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <ChoiceCard
+                                        v-for="option in portabilityOptions"
+                                        :key="option.value"
+                                        name="portability"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        :hint="option.hint"
+                                        v-model="form.portability"
+                                    />
+                                </div>
+                                <p v-if="errors.portability" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.portability }}</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Langkah 3: Anggaran + ringkasan + konfirmasi -->
+                    <section v-else aria-labelledby="step-3-title">
+                        <h2 id="step-3-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                            Anggaran &amp; Konfirmasi
+                        </h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                            Laptop di luar rentang anggaran ini akan dikeluarkan dari rekomendasi.
+                        </p>
+
+                        <fieldset>
+                            <legend class="sr-only">Berapa anggaran maksimal Anda?</legend>
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <ChoiceCard
+                                    v-for="option in budgetOptions"
+                                    :key="option.value"
                                     name="budget_range"
-                                    value="< 10000000"
+                                    :value="option.value"
+                                    :label="option.label"
                                     v-model="form.budget_range"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
                                 />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Kurang dari Rp10.000.000</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="budget_range"
-                                    value="10000000 - 15000000"
-                                    v-model="form.budget_range"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Rp10.000.000 - Rp15.000.000</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="budget_range"
-                                    value="> 15000000"
-                                    v-model="form.budget_range"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Lebih dari Rp15.000.000</span>
-                            </label>
-                        </div>
-                        <p v-if="errors.budget_range" class="mt-1 text-sm text-red-600">{{ errors.budget_range }}</p>
-                    </div>
+                            </div>
+                        </fieldset>
+                        <p v-if="errors.budget_range" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.budget_range }}</p>
 
-                    <!-- Usage -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Untuk keperluan utama apa Anda menggunakan laptop?
-                        </label>
-                        <div class="space-y-2">
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="usage"
-                                    value="kuliah"
-                                    v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Kuliah dan tugas kampus</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="usage"
-                                    value="programming"
-                                    v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Programming dan development</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="usage"
-                                    value="content-creation"
-                                    v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Content creation (desain, video)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="usage"
-                                    value="gaming"
-                                    v-model="form.usage"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Gaming</span>
-                            </label>
+                        <!-- Ringkasan jawaban -->
+                        <div class="mt-8 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+                                Ringkasan Jawaban Anda
+                            </h3>
+                            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                                <div v-for="item in summaryItems" :key="item.field" class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <dt class="text-gray-500 dark:text-gray-400">{{ item.title }}</dt>
+                                        <dd
+                                            class="font-medium"
+                                            :class="item.value
+                                                ? 'text-gray-900 dark:text-white'
+                                                : 'text-gray-400 dark:text-gray-500 font-normal'"
+                                        >
+                                            {{ item.value || 'Belum dipilih' }}
+                                        </dd>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="shrink-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded"
+                                        @click="goToStep(item.step)"
+                                    >
+                                        Ubah
+                                    </button>
+                                </div>
+                            </dl>
                         </div>
-                        <p v-if="errors.usage" class="mt-1 text-sm text-red-600">{{ errors.usage }}</p>
-                    </div>
+                    </section>
 
-                    <!-- Portability -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Seberapa penting portabilitas untuk Anda?
-                        </label>
-                        <div class="space-y-2">
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="portability"
-                                    value="high"
-                                    v-model="form.portability"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Sangat penting (ringan, sering dibawa)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="portability"
-                                    value="medium"
-                                    v-model="form.portability"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Cukup penting (kadang dibawa)</span>
-                            </label>
-                            <label class="flex items-center">
-                                <input
-                                    type="radio"
-                                    name="portability"
-                                    value="low"
-                                    v-model="form.portability"
-                                    class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                                />
-                                <span class="ml-2 text-gray-700 dark:text-gray-300">Tidak terlalu penting (dikantor)</span>
-                            </label>
-                        </div>
-                        <p v-if="errors.portability" class="mt-1 text-sm text-red-600">{{ errors.portability }}</p>
-                    </div>
-
-                    <!-- Submit -->
-                    <div class="flex items-center justify-between pt-6">
+                    <!-- Navigasi -->
+                    <div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
                         <inertia-link
+                            v-if="step === 1"
                             :href="route('/')"
-                            class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                            class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
                         >
                             Batal
                         </inertia-link>
-                        <button
-                            type="submit"
-                            :disabled="isLoading"
-                            class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                        <Button
+                            v-else
+                            type="button"
+                            variant="secondary"
+                            @click="goToStep(step - 1)"
                         >
-                            <LoadingSpinner v-if="isLoading" class="-ml-1 mr-2 text-white" />
+                            Kembali
+                        </Button>
+
+                        <Button v-if="step < totalSteps" type="button" variant="primary" @click="nextStep">
+                            Lanjutkan
+                        </Button>
+                        <Button v-else type="submit" variant="primary" :loading="isLoading">
                             Mulai Diagnosis
-                        </button>
+                        </Button>
                     </div>
                 </form>
             </div>
@@ -366,11 +255,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
-import { ref, reactive } from 'vue';
 import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import LoadingSpinner from '@/components/LoadingSpinner.vue';
+import Button from '@/components/Button.vue';
+import ChoiceCard from '@/components/ChoiceCard.vue';
+import { CONSULTATION_STEPS, TOTAL_STEPS, advanceStep, clampStep, filledFacts, stepForError, validateWizardStep } from '@/utils/wizard';
+
+interface ChoiceOption {
+    value: string;
+    label: string;
+    hint?: string;
+}
 
 interface FormState {
     brand: string | null;
@@ -387,7 +284,60 @@ interface ErrorResponse {
     [key: string]: string | string[];
 }
 
-const form = reactive<FormState>({
+const steps = CONSULTATION_STEPS;
+
+const totalSteps = TOTAL_STEPS;
+
+// Nilai pilihan identik dengan kontrak request backend lama —
+// tidak ada opsi baru yang dikarang.
+const usageOptions: ChoiceOption[] = [
+    { value: 'kuliah', label: 'Kuliah dan tugas kampus', hint: 'Browser, office, presentasi, riset' },
+    { value: 'programming', label: 'Programming dan development', hint: 'Kode, kompilasi, container' },
+    { value: 'content-creation', label: 'Content creation', hint: 'Desain, video, streaming' },
+    { value: 'gaming', label: 'Gaming', hint: 'Game dan hiburan' },
+];
+
+const processorOptions: ChoiceOption[] = [
+    { value: 'Intel Core i3', label: 'Intel Core i3', hint: 'Untuk tugas ringan' },
+    { value: 'Intel Core i5', label: 'Intel Core i5', hint: 'Untuk tugas sedang' },
+    { value: 'Intel Core i7', label: 'Intel Core i7', hint: 'Untuk tugas berat' },
+    { value: 'AMD Ryzen 3', label: 'AMD Ryzen 3', hint: 'Untuk tugas ringan' },
+    { value: 'AMD Ryzen 5', label: 'AMD Ryzen 5', hint: 'Untuk tugas sedang' },
+];
+
+const ramOptions: ChoiceOption[] = [
+    { value: '4', label: '4 GB', hint: 'Untuk tugas sangat ringan' },
+    { value: '8', label: '8 GB', hint: 'Standar untuk mahasiswa' },
+    { value: '16', label: '16 GB', hint: 'Untuk multitasking berat' },
+    { value: '32', label: '32 GB', hint: 'Untuk development/VM' },
+];
+
+const storageOptions: ChoiceOption[] = [
+    { value: '256', label: '256 GB SSD', hint: 'Sistem operasi dan file dasar' },
+    { value: '512', label: '512 GB SSD', hint: 'Cukup untuk mahasiswa' },
+    { value: '1000', label: '1 TB SSD', hint: 'Untuk storage besar' },
+];
+
+const budgetOptions: ChoiceOption[] = [
+    { value: '< 10000000', label: 'Kurang dari Rp10.000.000' },
+    { value: '10000000 - 15000000', label: 'Rp10.000.000 - Rp15.000.000' },
+    { value: '> 15000000', label: 'Lebih dari Rp15.000.000' },
+];
+
+const brandOptions: ChoiceOption[] = [
+    { value: 'any', label: 'Tidak ada preferensi' },
+    { value: 'ASUS', label: 'ASUS' },
+    { value: 'Lenovo', label: 'Lenovo' },
+    { value: 'Acer', label: 'Acer' },
+];
+
+const portabilityOptions: ChoiceOption[] = [
+    { value: 'high', label: 'Sangat penting', hint: 'Ringan, sering dibawa' },
+    { value: 'medium', label: 'Cukup penting', hint: 'Kadang dibawa' },
+    { value: 'low', label: 'Tidak terlalu penting', hint: 'Lebih sering di tempat tetap' },
+];
+
+const form = ref<FormState>({
     brand: null,
     processor: null,
     ram_gb: null,
@@ -399,22 +349,77 @@ const form = reactive<FormState>({
 
 const errors = ref<ErrorResponse>({});
 const isLoading = ref(false);
+const step = ref(1);
+
+const lookupLabel = (options: ChoiceOption[], value: string | null): string | null => {
+    if (!value) return null;
+    return options.find((option) => option.value === value)?.label ?? value;
+};
+
+const summaryItems = computed(() => [
+    { field: 'usage', title: 'Kebutuhan Utama', step: 1, value: lookupLabel(usageOptions, form.value.usage) },
+    { field: 'processor', title: 'Processor', step: 2, value: lookupLabel(processorOptions, form.value.processor) },
+    { field: 'ram_gb', title: 'RAM', step: 2, value: lookupLabel(ramOptions, form.value.ram_gb) },
+    { field: 'storage_gb', title: 'Penyimpanan', step: 2, value: lookupLabel(storageOptions, form.value.storage_gb) },
+    { field: 'brand', title: 'Merek', step: 2, value: lookupLabel(brandOptions, form.value.brand) },
+    { field: 'portability', title: 'Portabilitas', step: 2, value: lookupLabel(portabilityOptions, form.value.portability) },
+    { field: 'budget_range', title: 'Anggaran', step: 3, value: lookupLabel(budgetOptions, form.value.budget_range) },
+]);
+
+/** Validasi klien per langkah (field wajib). Server tetap otoritatif. */
+const validateStep = (target: number): boolean => {
+    const { valid, errors: stepErrors } = validateWizardStep(target, form.value, steps);
+    const next: ErrorResponse = { ...errors.value };
+
+    // Bersihkan error lama milik langkah ini, lalu terapkan hasil validasi baru.
+    for (const field of steps[target - 1]?.fields ?? []) {
+        delete next[field];
+    }
+    Object.assign(next, stepErrors);
+
+    errors.value = next;
+
+    return valid;
+};
+
+/** Loncat ke langkah yang memuat field (dipakai tombol Ubah & error server). */
+const goToStep = (target: number) => {
+    step.value = clampStep(target, totalSteps);
+};
+
+const nextStep = () => {
+    step.value = advanceStep(step.value, validateStep(step.value));
+};
+
+// Error server: tampilkan di langkah yang memuat field bermasalah.
+const focusStepWithError = (error: ErrorResponse) => {
+    const target = stepForError(error, steps);
+    if (target !== null) {
+        goToStep(target);
+    }
+};
 
 const submitForm = () => {
+    // Validasi seluruh langkah; bila ada yang kosong, kembali ke langkahnya.
+    for (let target = 1; target <= totalSteps; target++) {
+        if (!validateStep(target)) {
+            goToStep(target);
+            return;
+        }
+    }
+
+    if (isLoading.value) return;
+
     errors.value = {};
     isLoading.value = true;
 
-    const inputFacts = Object.fromEntries(
-        Object.entries(form).filter(([key, value]) => value !== null)
-    );
-
     router.post(
         route('diagnostic-sessions.store'),
-        { input_facts: inputFacts },
+        { input_facts: filledFacts(form.value) },
         {
             onError: (error) => {
                 errors.value = error;
-                isLoading.value = false;
+                focusStepWithError(error);
             },
             onFinish: () => {
                 isLoading.value = false;

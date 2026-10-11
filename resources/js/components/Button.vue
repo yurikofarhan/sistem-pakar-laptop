@@ -16,6 +16,7 @@
         :class="classes"
         :disabled="disabled || loading"
         v-bind="$attrs"
+        @click="emit('click', $event)"
     >
         <LoadingSpinner v-if="loading" class="shrink-0" />
         <slot />

@@ -277,8 +277,54 @@ class DiagnosticResultDataTest extends TestCase
         );
     }
 
-    public function test_empty_state_when_no_laptop_within_budget(): void
+    /**
+     * Halaman hasil mengelompokkan kandidat berdasarkan struktur
+     * requirements hasil evaluasi aturan (bukan label lepas).
+     */
+    public function test_show_serializes_structured_requirements_for_ui_grouping(): void
     {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('diagnostic-sessions.store'), [
+            'input_facts' => [
+                'brand' => 'ASUS',
+                'processor' => 'Intel Core i5',
+                'ram_gb' => '8',
+                'storage_gb' => '512',
+                'budget_range' => '10000000 - 15000000',
+                'usage' => 'kuliah',
+                'portability' => 'high',
+            ],
+        ]);
+
+        $session = DiagnosticSession::where('user_id', $user->id)->firstOrFail();
+
+        $this->actingAs($user)
+            ->get(route('diagnostic-sessions.show', $session))
+            ->assertInertia(function ($page) {
+                $rec = $page->toArray()['props']['recommendations'][0];
+                $details = $rec['match_details'];
+
+                $this->assertSame('sesuai', $details['status']);
+                $this->assertIsArray($details['requirements']);
+                $this->assertNotEmpty($details['requirements'], 'Kandidat harus membawa daftar requirements terstruktur');
+
+                foreach ($details['requirements'] as $req) {
+                    foreach (['key', 'label', 'required', 'actual', 'passed', 'source_label', 'reason'] as $field) {
+                        $this->assertArrayHasKey($field, $req, "Field {$field} hilang dari requirement entry");
+                    }
+                    $this->assertIsBool($req['passed']);
+                }
+
+                $this->assertIsArray($details['met']);
+                $this->assertIsArray($details['unmet']);
+                $this->assertEmpty($details['unmet']);
+                $this->assertIsArray($details['fired_rules']);
+                $this->assertNotEmpty($details['fired_rules'], 'Aturan kuliah harus tercatat sebagai fired_rules');
+            });
+    }
+
+    public function test_empty_state_when_no_laptop_within_budget(): void    {
         $user = User::factory()->create();
         $service = $this->app->make(ForwardChainingService::class);
 

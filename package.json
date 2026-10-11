@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:js": "node --experimental-strip-types --test tests/Js/theme.test.mjs"
+        "test:js": "node --experimental-strip-types --test \"tests/Js/*.test.mjs\""
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.3",
