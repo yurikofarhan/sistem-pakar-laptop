@@ -11,6 +11,15 @@ class Recommendation extends Model
 {
     use HasFactory;
 
+    protected $fillable = [
+        'diagnostic_session_id',
+        'laptop_spec_id',
+        'rank',
+        'match_reason',
+        'match_score',
+        'match_details',
+    ];
+
     /**
      * The attributes that should be cast.
      */
@@ -19,6 +28,7 @@ class Recommendation extends Model
         return [
             'match_score' => 'decimal:2',
             'rank' => 'integer',
+            'match_details' => 'array',
         ];
     }
 

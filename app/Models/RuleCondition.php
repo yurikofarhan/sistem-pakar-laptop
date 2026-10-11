@@ -11,6 +11,13 @@ class RuleCondition extends Model
 {
     use HasFactory;
 
+    protected $fillable = [
+        'rule_id',
+        'fact_key',
+        'operator',
+        'expected_value',
+    ];
+
     /**
      * The attributes that should be cast.
      */

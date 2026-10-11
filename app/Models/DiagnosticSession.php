@@ -10,10 +10,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Visible(['id', 'user_id', 'input_facts', 'inference_result', 'status', 'score', 'laptop_spec_id'])]
+#[Visible(['id', 'user_id', 'input_facts', 'inference_result', 'status', 'score', 'laptop_spec_id', 'recommendations', 'user', 'created_at', 'updated_at'])]
 class DiagnosticSession extends Model
 {
     use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'input_facts',
+        'inference_result',
+        'status',
+        'score',
+        'laptop_spec_id',
+    ];
 
     /**
      * The attributes that should be cast.

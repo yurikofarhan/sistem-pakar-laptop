@@ -11,15 +11,19 @@ class RuleConclusion extends Model
 {
     use HasFactory;
 
-    /**
-     * The attributes that should be cast.
-     */
-    protected function casts(): array
-    {
-        return [
-            'conclusion_value' => 'json',
-        ];
-    }
+    protected $fillable = [
+        'rule_id',
+        'conclusion_code',
+        'conclusion_value',
+    ];
+
+    protected $casts = [
+        'conclusion_value' => 'json',
+    ];
+
+    protected $attributes = [
+        'conclusion_code' => '',
+    ];
 
     /**
      * Get the rule that owns this conclusion.

@@ -1,0 +1,279 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Rule;
+use App\Models\RuleCondition;
+use App\Models\RuleConclusion;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class RuleController extends Controller
+{
+    private const SUPPORTED_OPERATORS = [
+        'equals',
+        'not_equals',
+        'greater_than',
+        'greater_than_or_equal',
+        'less_than',
+        'less_than_or_equal',
+        'in',
+        'not_in',
+        'contains',
+        'null',
+        'not_null',
+    ];
+
+    private const ARRAY_OPERATORS = ['in', 'not_in'];
+
+    private const NULL_OPERATORS = ['null', 'not_null'];
+
+    /**
+     * Display a listing of rules.
+     */
+    public function index(Request $request)
+    {
+        $query = Rule::withCount(['conditions', 'conclusions']);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
+        return inertia('Admin/Rule/Index', [
+            'rules' => $query->orderBy('priority', 'desc')->paginate(15)->withQueryString(),
+            'filters' => [
+                'search' => $request->search,
+                'is_active' => $request->is_active,
+            ],
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new rule.
+     */
+    public function create()
+    {
+        return inertia('Admin/Rule/Create', [
+            'operators' => self::SUPPORTED_OPERATORS,
+            'arrayOperators' => self::ARRAY_OPERATORS,
+        ]);
+    }
+
+    /**
+     * Store a newly created rule with conditions and conclusions.
+     */
+    public function store(Request $request)
+    {
+        $validated = $this->validateRule($request);
+
+        try {
+            DB::beginTransaction();
+
+            $rule = Rule::create([
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? null,
+                'priority' => $validated['priority'],
+                'is_active' => $validated['is_active'] ?? true,
+                'activation' => $validated['activation'] ?? 'once',
+            ]);
+
+            $this->saveConditions($rule, $validated['conditions'] ?? []);
+            $this->saveConclusions($rule, $validated['conclusions'] ?? []);
+
+            DB::commit();
+
+            return redirect()->route('admin.rules.show', $rule);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return back()->with('error', 'Gagal menyimpan aturan: ' . $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Display the specified rule.
+     */
+    public function show(string $id)
+    {
+        $rule = Rule::with(['conditions', 'conclusions'])->findOrFail($id);
+
+        return inertia('Admin/Rule/Show', [
+            'rule' => $rule,
+            'operators' => self::SUPPORTED_OPERATORS,
+        ]);
+    }
+
+    /**
+     * Show the form for editing the specified rule.
+     */
+    public function edit(string $id)
+    {
+        $rule = Rule::with(['conditions', 'conclusions'])->findOrFail($id);
+
+        return inertia('Admin/Rule/Edit', [
+            'rule' => $rule,
+            'operators' => self::SUPPORTED_OPERATORS,
+            'arrayOperators' => self::ARRAY_OPERATORS,
+        ]);
+    }
+
+    /**
+     * Update the specified rule with conditions and conclusions.
+     */
+    public function update(Request $request, string $id)
+    {
+        $rule = Rule::findOrFail($id);
+        $validated = $this->validateRule($request);
+
+        try {
+            DB::beginTransaction();
+
+            $rule->update([
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? null,
+                'priority' => $validated['priority'],
+                'is_active' => $validated['is_active'] ?? true,
+                'activation' => $validated['activation'] ?? 'once',
+            ]);
+
+            // Replace conditions and conclusions
+            $rule->conditions()->delete();
+            $rule->conclusions()->delete();
+
+            $this->saveConditions($rule, $validated['conditions'] ?? []);
+            $this->saveConclusions($rule, $validated['conclusions'] ?? []);
+
+            DB::commit();
+
+            return redirect()->route('admin.rules.show', $rule);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return back()->with('error', 'Gagal memperbarui aturan: ' . $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Remove the specified rule (does not affect history).
+     */
+    public function destroy(string $id)
+    {
+        $rule = Rule::findOrFail($id);
+
+        try {
+            DB::beginTransaction();
+
+            // Delete conditions and conclusions first
+            $rule->conditions()->delete();
+            $rule->conclusions()->delete();
+
+            // Delete rule (history referencing old inference results remains)
+            $rule->delete();
+
+            DB::commit();
+
+            return redirect()->route('admin.rules.index');
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            return back()->with('error', 'Gagal menghapus aturan: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Validate rule payload including conditions and conclusions.
+     */
+    private function validateRule(Request $request): array
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:500',
+            'priority' => 'required|integer|min:0|max:9999',
+            'is_active' => 'boolean',
+            'activation' => 'required|in:once,reusable',
+            'conditions' => 'required|array|min:1',
+            'conclusions' => 'required|array|min:1',
+        ]);
+
+        // Validate each condition
+        $rules = [];
+        foreach ($request->input('conditions', []) as $index => $condition) {
+            $rules["conditions.{$index}.fact_key"] = 'required|string|max:255';
+            $rules["conditions.{$index}.operator"] = 'required|in:' . implode(',', self::SUPPORTED_OPERATORS);
+            $rules["conditions.{$index}.expected_value"] = 'required';
+        }
+
+        foreach ($request->input('conclusions', []) as $index => $conclusion) {
+            $rules["conclusions.{$index}.conclusion_code"] = 'required|string|max:255';
+            $rules["conclusions.{$index}.conclusion_value"] = 'required';
+        }
+
+        $request->validate($rules);
+
+        // Additional validation: operator vs expected_value type
+        foreach ($request->input('conditions', []) as $index => $condition) {
+            $operator = $condition['operator'];
+            $value = $condition['expected_value'];
+
+            if (in_array($operator, self::ARRAY_OPERATORS)) {
+                if (!is_array($value) || count($value) === 0) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        "conditions.{$index}.expected_value" => "Operator {$operator} membutuhkan array nilai.",
+                    ]);
+                }
+            }
+
+            if (in_array($operator, self::NULL_OPERATORS)) {
+                // null/not_null do not use expected_value
+                continue;
+            }
+
+            if (is_array($value)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "conditions.{$index}.expected_value" => "Operator {$operator} membutuhkan nilai scalar.",
+                ]);
+            }
+        }
+
+        return $validated;
+    }
+
+    /**
+     * Save conditions for a rule.
+     */
+    private function saveConditions(Rule $rule, array $conditions): void
+    {
+        foreach ($conditions as $condition) {
+            $value = $condition['expected_value'];
+
+            // For in/not_in, expected_value is array — already handled by json cast
+            $rule->conditions()->create([
+                'fact_key' => $condition['fact_key'],
+                'operator' => $condition['operator'],
+                'expected_value' => $value,
+            ]);
+        }
+    }
+
+    /**
+     * Save conclusions for a rule.
+     */
+    private function saveConclusions(Rule $rule, array $conclusions): void
+    {
+        foreach ($conclusions as $conclusion) {
+            $rule->conclusions()->create([
+                'conclusion_code' => $conclusion['conclusion_code'],
+                'conclusion_value' => $conclusion['conclusion_value'],
+            ]);
+        }
+    }
+}

@@ -10,3 +10,7 @@ declare module '*.vue' {
 interface ImportMeta {
     readonly glob: <T = unknown>(pattern: string, options?: { eager?: boolean }) => Record<string, T>;
 }
+
+// Helper route() global (lihat resources/js/route.ts + app.ts).
+// Tersedia di semua template Vue tanpa import.
+declare function route(name: string, param?: string | number): string;
