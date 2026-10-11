@@ -1,0 +1,396 @@
+<template>
+    <AdminLayout>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <PageHeader
+                title="Manajemen Pengguna"
+                :subtitle="`${users.total} pengguna terdaftar.`"
+            />
+
+            <!-- Search + filter role (debounce pencarian 300ms) -->
+            <div class="mb-6">
+                <form @submit.prevent="applySearchNow" class="flex flex-col gap-3 sm:flex-row">
+                    <TextInput
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="Cari nama atau email..."
+                        aria-label="Cari pengguna"
+                        class="flex-1"
+                    />
+                    <SelectInput
+                        v-model="roleFilter"
+                        aria-label="Filter role"
+                        class="sm:w-44"
+                        :options="roleOptions"
+                    />
+                    <Button type="submit" variant="secondary">Cari</Button>
+                </form>
+            </div>
+
+            <!-- Table -->
+            <Card v-if="users.data.length > 0" :padded="false">
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[720px]">
+                        <thead class="bg-gray-50 dark:bg-gray-900/50">
+                            <tr>
+                                <SortableHeader label="Nama" column="name" :sort="sort" @sort-change="onSortChange" />
+                                <SortableHeader label="Email" column="email" :sort="sort" @sort-change="onSortChange" />
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</th>
+                                <SortableHeader label="Terdaftar" column="created_at" :sort="sort" @sort-change="onSortChange" />
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                            <tr v-for="user in users.data" :key="user.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                <td class="px-6 py-4">
+                                    <div
+                                        class="text-sm font-medium text-gray-900 dark:text-white max-w-[14rem] truncate"
+                                        :title="user.name"
+                                    >
+                                        {{ user.name }}
+                                        <span v-if="user.id === currentUserId" class="text-xs text-gray-400 dark:text-gray-500 font-normal">(Anda)</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div
+                                        class="text-sm text-gray-600 dark:text-gray-400 max-w-[16rem] truncate"
+                                        :title="user.email"
+                                    >
+                                        {{ user.email }}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <StatusBadge :variant="user.role === 'admin' ? 'info' : 'neutral'">
+                                        {{ user.role === 'admin' ? 'Admin' : 'User' }}
+                                    </StatusBadge>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                        {{ formatDate(user.created_at) }}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <div class="flex justify-end gap-3">
+                                        <button
+                                            @click="confirmRoleChange(user)"
+                                            class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300"
+                                        >
+                                            Ubah Role
+                                        </button>
+                                        <button
+                                            @click="openPasswordModal(user)"
+                                            class="text-yellow-600 dark:text-yellow-400 hover:text-yellow-900 dark:hover:text-yellow-300"
+                                        >
+                                            Reset Password
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination + rentang data + per-page -->
+                <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                    <Pagination :links="users.links" :meta="paginationMeta" />
+                </div>
+            </Card>
+
+            <!-- Empty state: hasil filter vs data benar-benar kosong -->
+            <EmptyState
+                v-else-if="filtersActive"
+                title="Tidak Ada Hasil"
+                description="Tidak ada pengguna yang cocok dengan pencarian atau filter role Anda."
+            >
+                <template #action>
+                    <Button variant="secondary" @click="resetFilters">Reset Filter</Button>
+                </template>
+            </EmptyState>
+            <EmptyState
+                v-else
+                title="Belum Ada Pengguna"
+                description="Belum ada pengguna yang terdaftar."
+            />
+        </div>
+
+        <!-- Role Confirmation Modal -->
+        <ConfirmModal
+            v-if="roleTarget"
+            :show="roleTarget !== null"
+            title="Ubah Role Pengguna"
+            :confirm-label="isUpdatingRole ? 'Memproses...' : 'Ubah Role'"
+            cancel-label="Batal"
+            variant="primary"
+            :loading="isUpdatingRole"
+            @confirm="submitRoleChange"
+            @cancel="roleTarget = null"
+        >
+            <p>
+                <strong>{{ roleTarget.name }}</strong> ({{ roleTarget.email }})
+                akan diubah role-nya dari <strong>{{ roleTarget.role === 'admin' ? 'Admin' : 'User' }}</strong>
+                menjadi <strong>{{ roleTarget.role === 'admin' ? 'User' : 'Admin' }}</strong>.
+            </p>
+            <p v-if="roleTarget.id === currentUserId" class="mt-2 text-sm text-amber-700 dark:text-amber-300">
+                Anda tidak dapat mengubah role akun sendiri melalui halaman ini.
+            </p>
+        </ConfirmModal>
+
+        <!-- Reset Password Modal -->
+        <Modal
+            :show="passwordTarget !== null"
+            title="Reset Password Pengguna"
+            max-width="md"
+            @close="closePasswordModal"
+        >
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                Tetapkan password baru untuk <strong>{{ passwordTarget?.name }}</strong>
+                ({{ passwordTarget?.email }}).
+            </p>
+            <form class="space-y-4" @submit.prevent="submitPasswordReset">
+                <div>
+                    <label for="reset-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Password Baru
+                    </label>
+                    <TextInput
+                        id="reset-password"
+                        v-model="passwordForm.password"
+                        type="password"
+                        autocomplete="new-password"
+                        :error="passwordErrors.password"
+                    />
+                    <p v-if="passwordErrors.password" class="mt-2 text-sm text-red-600 dark:text-red-400">
+                        {{ passwordErrors.password }}
+                    </p>
+                </div>
+                <div>
+                    <label for="reset-password-confirmation" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Konfirmasi Password
+                    </label>
+                    <TextInput
+                        id="reset-password-confirmation"
+                        v-model="passwordForm.password_confirmation"
+                        type="password"
+                        autocomplete="new-password"
+                        :error="passwordErrors.password_confirmation"
+                    />
+                    <p v-if="passwordErrors.password_confirmation" class="mt-2 text-sm text-red-600 dark:text-red-400">
+                        {{ passwordErrors.password_confirmation }}
+                    </p>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <Button variant="secondary" type="button" @click="closePasswordModal">
+                        Batal
+                    </Button>
+                    <Button variant="primary" type="submit" :loading="isResettingPassword">
+                        Simpan Password Baru
+                    </Button>
+                </div>
+            </form>
+        </Modal>
+    </AdminLayout>
+</template>
+
+<script setup lang="ts">
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { route } from '@/route';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
+import Button from '@/components/Button.vue';
+import Card from '@/components/Card.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import Modal from '@/components/Modal.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import Pagination from '@/components/Pagination.vue';
+import SelectInput from '@/components/SelectInput.vue';
+import SortableHeader from '@/components/SortableHeader.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
+import TextInput from '@/components/TextInput.vue';
+import type { PaginationLink } from '@/types/pagination';
+
+interface AdminUser {
+    id: number;
+    name: string;
+    email: string;
+    role: 'user' | 'admin';
+    created_at: string;
+}
+
+interface PaginatedUsers {
+    data: AdminUser[];
+    links: PaginationLink[];
+    total: number;
+    from: number | null;
+    to: number | null;
+    per_page: number;
+}
+
+const props = defineProps<{
+    users: PaginatedUsers;
+    filters: {
+        search: string | null;
+        role: string | null;
+    };
+    sort: string;
+}>();
+
+const roleOptions = [
+    { value: '', label: 'Semua Role' },
+    { value: 'user', label: 'User' },
+    { value: 'admin', label: 'Admin' },
+];
+
+const searchQuery = ref(props.filters.search || '');
+const roleFilter = ref(props.filters.role || '');
+const sort = ref(props.sort);
+
+const roleTarget = ref<AdminUser | null>(null);
+const isUpdatingRole = ref(false);
+
+const passwordTarget = ref<AdminUser | null>(null);
+const isResettingPassword = ref(false);
+const passwordForm = ref({ password: '', password_confirmation: '' });
+const passwordErrors = ref<{ password?: string; password_confirmation?: string }>({});
+
+// Id admin yang sedang login — untuk menandai baris "(Anda)" dan
+// memblokir pengubahan role sendiri (juga dijaga server).
+// Tipe auth berasal dari augmentasi global types/inertia.d.ts.
+const page = usePage();
+const currentUserId = computed(() => page.props.auth.user?.id ?? null);
+
+const filtersActive = computed(() => Boolean(props.filters.search || props.filters.role));
+
+const paginationMeta = computed(() => ({
+    from: props.users.from,
+    to: props.users.to,
+    total: props.users.total,
+    perPage: props.users.per_page,
+}));
+
+const formatDate = (value: string): string =>
+    new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Terapkan filter + sorting; selalu mulai dari halaman pertama. */
+const applyFilters = () => {
+    router.get(
+        route('admin.users.index'),
+        {
+            search: searchQuery.value || undefined,
+            role: roleFilter.value || undefined,
+            sort: sort.value === 'created_at' ? undefined : sort.value,
+            per_page: props.users.per_page,
+        },
+        { preserveState: true, preserveScroll: true }
+    );
+};
+
+// Pencarian debounce 300ms agar tidak mengirim request berlebihan.
+let searchDebounce: ReturnType<typeof setTimeout> | null = null;
+let lastAppliedSearch = searchQuery.value;
+
+watch(searchQuery, (value) => {
+    if (searchDebounce !== null) clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+        searchDebounce = null;
+        if (value === lastAppliedSearch) return;
+        lastAppliedSearch = value;
+        applyFilters();
+    }, 300);
+});
+
+onUnmounted(() => {
+    if (searchDebounce !== null) clearTimeout(searchDebounce);
+});
+
+// Filter role langsung diterapkan saat berubah.
+watch(roleFilter, () => {
+    lastAppliedSearch = searchQuery.value;
+    applyFilters();
+});
+
+const applySearchNow = () => {
+    if (searchDebounce !== null) {
+        clearTimeout(searchDebounce);
+        searchDebounce = null;
+    }
+    lastAppliedSearch = searchQuery.value;
+    applyFilters();
+};
+
+const onSortChange = (value: string) => {
+    sort.value = value;
+    applyFilters();
+};
+
+const resetFilters = () => {
+    searchQuery.value = '';
+    roleFilter.value = '';
+    lastAppliedSearch = '';
+    applyFilters();
+};
+
+// ---------------------------------------------------------------
+// Ubah role (dengan konfirmasi)
+// ---------------------------------------------------------------
+
+const confirmRoleChange = (user: AdminUser) => {
+    roleTarget.value = user;
+};
+
+const submitRoleChange = () => {
+    if (!roleTarget.value) return;
+
+    isUpdatingRole.value = true;
+    router.patch(
+        route('admin.users.role', roleTarget.value.id),
+        { role: roleTarget.value.role === 'admin' ? 'user' : 'admin' },
+        {
+            onFinish: () => {
+                isUpdatingRole.value = false;
+                roleTarget.value = null;
+            },
+        }
+    );
+};
+
+// ---------------------------------------------------------------
+// Reset password (modal formulir)
+// ---------------------------------------------------------------
+
+const openPasswordModal = (user: AdminUser) => {
+    passwordTarget.value = user;
+    passwordForm.value = { password: '', password_confirmation: '' };
+    passwordErrors.value = {};
+};
+
+const closePasswordModal = () => {
+    if (isResettingPassword.value) return;
+    passwordTarget.value = null;
+    passwordForm.value = { password: '', password_confirmation: '' };
+    passwordErrors.value = {};
+};
+
+const submitPasswordReset = () => {
+    if (!passwordTarget.value) return;
+
+    passwordErrors.value = {};
+    isResettingPassword.value = true;
+    router.patch(
+        route('admin.users.password', passwordTarget.value.id),
+        passwordForm.value,
+        {
+            preserveScroll: true,
+            onFinish: () => {
+                isResettingPassword.value = false;
+            },
+            onSuccess: () => {
+                // Berhasil (flash toast dari Laravel) — tutup modal & bersihkan input.
+                closePasswordModal();
+            },
+            onError: (errors) => {
+                // Error validasi tetap inline per-field; password tidak pernah ikut tampil.
+                passwordErrors.value = errors as { password?: string; password_confirmation?: string };
+            },
+        }
+    );
+};
+</script>
