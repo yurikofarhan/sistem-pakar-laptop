@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\DiagnosticSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -46,6 +47,27 @@ class DiagnosticSessionAccessTest extends TestCase
         $response = $this->get(route('diagnostic-sessions.index'));
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_unimplemented_edit_update_destroy_routes_are_not_registered(): void
+    {
+        // edit/update/destroy tidak pernah diimplementasikan di controller
+        // (500 bila terdaftar). Regresi: jangan didaftarkan ulang.
+        $user = User::factory()->create();
+        $session = DiagnosticSession::create([
+            'user_id' => $user->id,
+            'input_facts' => ['usage' => 'kuliah'],
+            'status' => 'completed',
+        ]);
+
+        $this->actingAs($user)->get(route('diagnostic-sessions.show', $session->id))->assertOk();
+
+        $this->assertTrue(
+            app('router')->getRoutes()->getByName('diagnostic-sessions.edit') === null
+            && app('router')->getRoutes()->getByName('diagnostic-sessions.update') === null
+            && app('router')->getRoutes()->getByName('diagnostic-sessions.destroy') === null,
+            'Route edit/update/destroy yang tidak ada method-nya tidak boleh terdaftar'
+        );
     }
 
     public function test_authenticated_user_can_access_diagnostic_session_index(): void

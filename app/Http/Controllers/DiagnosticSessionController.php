@@ -136,9 +136,13 @@ class DiagnosticSessionController extends Controller
         } catch (\Throwable $e) {
             DB::rollBack();
 
+            // Jangan mengirim exception mentah ke client (bisa membocorkan
+            // path/SQL/internal). Log untuk operator, respons hanya pesan generik.
+            report($e);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Diagnosis failed: ' . $e->getMessage(),
+                'message' => 'Diagnosis failed. Please try again.',
             ], 500);
         }
     }

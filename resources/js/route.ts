@@ -42,9 +42,6 @@ const parametricRoutes: Record<string, (param: string | number) => string> = {
     'admin.users.role': (id) => `/admin/users/${encodeURIComponent(String(id))}/role`,
     'admin.users.password': (id) => `/admin/users/${encodeURIComponent(String(id))}/password`,
     'diagnostic-sessions.show': (id) => `/diagnostic-sessions/${encodeURIComponent(String(id))}`,
-    'diagnostic-sessions.edit': (id) => `/diagnostic-sessions/${encodeURIComponent(String(id))}/edit`,
-    'diagnostic-sessions.update': (id) => `/diagnostic-sessions/${encodeURIComponent(String(id))}`,
-    'diagnostic-sessions.destroy': (id) => `/diagnostic-sessions/${encodeURIComponent(String(id))}`,
 };
 
 export function route(name: string, param?: string | number): string {

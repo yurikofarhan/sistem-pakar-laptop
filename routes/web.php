@@ -38,5 +38,9 @@ Route::middleware('auth')->group(function () {
     // Route resource `laptop-specs` dihapus: merender halaman LaptopSpec/Index
     // yang tidak pernah ada di resources/js/Pages (dead route, 500).
     // CRUD laptop yang valid tetap di routes/admin.php (admin.laptops.*).
-    Route::resource('diagnostic-sessions', DiagnosticSessionController::class);
+    // Resource dibatasi method yang ada di controller (edit/update/destroy
+    // tidak pernah diimplementasikan — mendaftarkannya hanya membuat route
+    // yang selalu 500).
+    Route::resource('diagnostic-sessions', DiagnosticSessionController::class)
+        ->only(['index', 'create', 'store', 'show']);
 });

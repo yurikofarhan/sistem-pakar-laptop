@@ -96,7 +96,16 @@ class UserController extends Controller
 
                 // Turunkan admin -> user: pastikan masih ada admin lain.
                 if ($locked->role === 'admin' && $newRole === 'user') {
-                    $adminCount = User::where('role', 'admin')->lockForUpdate()->count();
+                    // Kunci baris admin via select ... FOR UPDATE (valid di
+                    // PostgreSQL); hitung di PHP. `->count()` + lockForUpdate()
+                    // menghasilkan `SELECT count(*) ... FOR UPDATE` yang ditolak
+                    // PostgreSQL (SQLSTATE 0A000). SQLite mengabaikan FOR UPDATE,
+                    // sehingga kesalahan ini tidak terlihat di tes sqlite.
+                    $adminCount = User::where('role', 'admin')
+                        ->lockForUpdate()
+                        ->select('id')
+                        ->get()
+                        ->count();
 
                     if ($adminCount <= 1) {
                         return back()->with('error', 'Tidak dapat menurunkan role admin terakhir. Tunjuk admin lain terlebih dahulu.');
