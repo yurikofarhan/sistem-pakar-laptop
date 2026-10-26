@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\SortsRequests;
 use App\Models\LaptopSpec;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class LaptopSpecController extends Controller
 {
@@ -63,7 +64,15 @@ class LaptopSpecController extends Controller
     {
         $validated = $request->validate([
             'brand' => 'required|string|max:255',
-            'model' => 'required|string|max:255',
+            'model' => [
+                'required',
+                'string',
+                'max:255',
+                // Kombinasi brand + model unik: pasangan yang sama tidak
+                // boleh dibuat duplikat. Reactivation tetap mungkin karena
+                // validasi ini hanya melindungi uniqueness pasangan.
+                Rule::unique('laptop_specs', 'model')->where('brand', $request->input('brand')),
+            ],
             'price' => 'required|numeric|min:0',
             'processor' => 'required|string|max:255',
             'ram_gb' => 'required|integer|min:0',
@@ -112,7 +121,16 @@ class LaptopSpecController extends Controller
 
         $validated = $request->validate([
             'brand' => 'required|string|max:255',
-            'model' => 'required|string|max:255',
+            'model' => [
+                'required',
+                'string',
+                'max:255',
+                // Kecualikan record yang sedang diedit agar data sama
+                // tetap bisa disimpan tanpa dianggap duplikat.
+                Rule::unique('laptop_specs', 'model')
+                    ->where('brand', $request->input('brand'))
+                    ->ignore($spec->id),
+            ],
             'price' => 'required|numeric|min:0',
             'processor' => 'required|string|max:255',
             'ram_gb' => 'required|integer|min:0',
@@ -138,5 +156,28 @@ class LaptopSpecController extends Controller
 
         return redirect()->route('admin.laptops.index')
             ->with('success', 'Data laptop berhasil dinonaktifkan.');
+    }
+
+    /**
+     * Aktifkan kembali laptop yang telah dinonaktifkan (admin-only).
+     *
+     * Hanya mengubah is_active ke true; record tidak dibuat ulang.
+     * Laptop nonaktif tidak ikut rekomendasi pengguna (pemfilteran
+     * is_active di generateRecommendations), sehingga setelah diaktifkan
+     * laptop baru muncul kembali di katalog.
+     */
+    public function activate(string $id)
+    {
+        $spec = LaptopSpec::findOrFail($id);
+
+        if ($spec->is_active) {
+            return redirect()->route('admin.laptops.index')
+                ->with('success', 'Laptop sudah dalam status aktif.');
+        }
+
+        $spec->update(['is_active' => true]);
+
+        return redirect()->route('admin.laptops.index')
+            ->with('success', 'Laptop berhasil diaktifkan kembali.');
     }
 }

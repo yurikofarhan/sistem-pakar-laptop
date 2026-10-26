@@ -106,6 +106,13 @@
                                         >
                                             Nonaktifkan
                                         </button>
+                                        <button
+                                            v-else
+                                            @click="confirmActivate(spec)"
+                                            class="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300"
+                                        >
+                                            Aktifkan
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -156,6 +163,22 @@
         >
             Laptop <strong>{{ deleteTarget.brand }} {{ deleteTarget.model }}</strong> akan dinonaktifkan.
             Tidak akan muncul di rekomendasi baru, tapi riwayat diagnosis lama tetap tersimpan.
+        </ConfirmModal>
+
+        <!-- Activate Confirmation Modal -->
+        <ConfirmModal
+            v-if="activateTarget"
+            :show="activateTarget !== null"
+            title="Aktifkan Laptop"
+            confirm-label="Aktifkan"
+            cancel-label="Batal"
+            variant="primary"
+            :loading="isActivating"
+            @confirm="confirmActivateAction"
+            @cancel="activateTarget = null"
+        >
+            Laptop <strong>{{ activateTarget.brand }} {{ activateTarget.model }}</strong> akan diaktifkan kembali
+            dan muncul di rekomendasi diagnosis baru.
         </ConfirmModal>
     </AdminLayout>
 </template>
@@ -299,6 +322,25 @@ const confirmDeleteAction = () => {
         onFinish: () => {
             isDeleting.value = false;
             deleteTarget.value = null;
+        },
+    });
+};
+
+const activateTarget = ref<LaptopSpec | null>(null);
+const isActivating = ref(false);
+
+const confirmActivate = (spec: LaptopSpec) => {
+    activateTarget.value = spec;
+};
+
+const confirmActivateAction = () => {
+    if (!activateTarget.value) return;
+
+    isActivating.value = true;
+    router.patch(route('admin.laptops.activate', activateTarget.value.id), {}, {
+        onFinish: () => {
+            isActivating.value = false;
+            activateTarget.value = null;
         },
     });
 };

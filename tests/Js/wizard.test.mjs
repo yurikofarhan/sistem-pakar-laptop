@@ -10,6 +10,10 @@
  * - Jawaban tetap utuh saat berpindah langkah (state values tak disentuh).
  * - Payload input_facts hanya memuat field terisi (kontrak backend lama).
  * - Pemetaan error server ke langkah yang memuat field bermasalah.
+ *
+ * Catatan: input spesifikasi manual (processor/RAM/storage) telah dihapus
+ * dari wizard sesuai judul penelitian. Pengguna tidak memilih spesifikasi —
+ * sistem menyimpulkan lewat Forward Chaining.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -26,12 +30,18 @@ import {
 
 const emptyValues = () => ({
     brand: null,
-    processor: null,
-    ram_gb: null,
-    storage_gb: null,
     budget_range: null,
     usage: null,
     portability: null,
+    application: [],
+    secondary_needs: [],
+    usage_intensity: null,
+    graphics_need: null,
+    multitasking: null,
+});
+
+test('TOTAL_STEPS = 3', () => {
+    assert.equal(TOTAL_STEPS, 3);
 });
 
 test('validasi langkah 1: usage wajib', () => {
@@ -44,24 +54,44 @@ test('validasi langkah 1: usage wajib', () => {
     assert.deepEqual(filled.errors, {});
 });
 
-test('validasi langkah 2: processor/ram/storage wajib, brand & portabilitas opsional', () => {
-    const values = { ...emptyValues(), processor: 'Intel Core i5', ram_gb: '8', storage_gb: '512' };
-    const result = validateWizardStep(2, values, CONSULTATION_STEPS);
-    assert.equal(result.valid, true, 'brand/portabilitas null tidak boleh memblokir langkah 2');
+test('validasi langkah 2: detail kebutuhan array & single-select', () => {
+    // application adalah array multi-select; minimal 1 item wajib.
+    // secondary_needs array tapi opsional.
+    const valid = {
+        ...emptyValues(),
+        application: ['vscode', 'docker'],
+        usage_intensity: 'berat',
+        graphics_need: 'sedang',
+        multitasking: 'tinggi',
+    };
+    const result = validateWizardStep(2, valid, CONSULTATION_STEPS);
+    assert.equal(result.valid, true, 'Step 2 valid dengan aplikasi terisi');
 
-    const missing = validateWizardStep(2, { ...values, ram_gb: null }, CONSULTATION_STEPS);
-    assert.equal(missing.valid, false);
-    assert.ok('ram_gb' in missing.errors);
-    assert.ok(!('brand' in missing.errors));
+    // secondary_needs opsional (array kosong).
+    const noSecondary = { ...valid, secondary_needs: [] };
+    assert.equal(validateWizardStep(2, noSecondary, CONSULTATION_STEPS).valid, true, 'secondary_needs array kosong tidak memblokir');
+
+    // aplikasi array kosong → gagal.
+    const missing = { ...emptyValues() };
+    missing.application = [];
+    const emptyApp = validateWizardStep(2, missing, CONSULTATION_STEPS);
+    assert.equal(emptyApp.valid, false);
+    assert.ok('application' in emptyApp.errors, 'Aplikasi wajib minimal 1');
+
+    // Single-select lain juga wajib.
+    const missingIntensity = { ...valid, usage_intensity: null };
+    assert.equal(validateWizardStep(2, missingIntensity, CONSULTATION_STEPS).valid, false);
 });
 
-test('validasi langkah 3: budget wajib', () => {
+test('validasi langkah 3: budget wajib, brand & portabilitas opsional', () => {
     const empty = validateWizardStep(3, emptyValues(), CONSULTATION_STEPS);
     assert.equal(empty.valid, false);
     assert.ok('budget_range' in empty.errors);
 
     const filled = validateWizardStep(3, { ...emptyValues(), budget_range: '< 10000000' }, CONSULTATION_STEPS);
     assert.equal(filled.valid, true);
+    assert.ok(!('brand' in filled.errors), 'Brand opsional');
+    assert.ok(!('portability' in filled.errors), 'Portabilitas opsional');
 });
 
 test('advanceStep tidak berpindah langkah saat validasi gagal', () => {
@@ -92,33 +122,65 @@ test('jawaban tetap utuh saat bolak-balik langkah', () => {
     assert.equal(advanceStep(1, validateWizardStep(1, values, CONSULTATION_STEPS).valid), 2);
 
     // Kembali ke 1: values tidak diubah oleh logika wizard.
-    values.processor = 'AMD Ryzen 5';
-    values.ram_gb = '16';
-    values.storage_gb = '512';
+    values.application = ['ms-office', 'browser'];
+    values.usage_intensity = 'ringan';
+    values.graphics_need = 'rendah';
+    values.multitasking = 'rendah';
     assert.equal(validateWizardStep(1, values, CONSULTATION_STEPS).valid, true, 'Jawaban langkah 1 tetap tersimpan');
-    assert.equal(values.usage, 'kuliah');
-    assert.equal(values.processor, 'AMD Ryzen 5');
 
-    // Lanjut lagi ke 2 lalu 3.
+    // Lanjut ke 2 -> 3 (langkah akhir; submit via tombol, bukan advanceStep).
     assert.equal(advanceStep(2, validateWizardStep(2, values, CONSULTATION_STEPS).valid), 3);
     values.budget_range = '10000000 - 15000000';
     assert.equal(validateWizardStep(3, values, CONSULTATION_STEPS).valid, true);
+    // advanceStep(3) tidak melompat di luar rentang wizard.
+    assert.equal(advanceStep(3, true), 3, 'Langkah 3 adalah langkah akhir wizard');
 });
 
-test('filledFacts hanya mengirim field terisi (kontrak request lama)', () => {
-    const values = { ...emptyValues(), usage: 'gaming', ram_gb: '32', brand: 'ASUS' };
+test('filledFacts hanya mengirim field terisi (tanpa input spec manual)', () => {
+    const values = {
+        ...emptyValues(),
+        usage: 'gaming',
+        application: ['blender', 'photoshop'],
+        usage_intensity: 'berat',
+        graphics_need: 'tinggi',
+        multitasking: 'tinggi',
+        budget_range: '> 15000000',
+        brand: 'ASUS',
+    };
     const payload = filledFacts(values);
 
-    assert.deepEqual(Object.keys(payload).sort(), ['brand', 'ram_gb', 'usage']);
+    assert.ok(!('processor' in payload), 'Processor bukan input pengguna');
+    assert.ok(!('ram_gb' in payload), 'RAM bukan input pengguna');
+    assert.ok(!('storage_gb' in payload), 'Storage bukan input pengguna');
+    assert.deepEqual(
+        Object.keys(payload).sort(),
+        ['application', 'brand', 'budget_range', 'graphics_need', 'multitasking', 'usage', 'usage_intensity']
+    );
     assert.equal(payload.usage, 'gaming');
-    assert.equal(payload.ram_gb, '32');
-    assert.equal(payload.brand, 'ASUS');
-    assert.ok(!('processor' in payload), 'Field null tidak boleh ikut dikirim');
+    assert.equal(payload.graphics_need, 'tinggi');
+    assert.deepEqual(payload.application, ['blender', 'photoshop'], 'Array dikirim utuh, tanpa flatten');
+});
+
+test('filledFacts tidak mengirim array kosong', () => {
+    const values = {
+        ...emptyValues(),
+        usage: 'kuliah',
+        application: ['ms-office'],
+        usage_intensity: 'ringan',
+        graphics_need: 'rendah',
+        multitasking: 'rendah',
+        budget_range: '< 10000000',
+        secondary_needs: [], // kosong tidak dikirim
+    };
+    const payload = filledFacts(values);
+    assert.ok(!('secondary_needs' in payload), 'secondary_needs kosong tidak ikut dikirim');
+    assert.deepEqual(payload.application, ['ms-office']);
 });
 
 test('stepForError memetakan error server ke langkah yang memuat field', () => {
     assert.equal(stepForError({ usage: 'Pilih usage.' }, CONSULTATION_STEPS), 1);
-    assert.equal(stepForError({ ram_gb: 'Wajib.' }, CONSULTATION_STEPS), 2);
+    assert.equal(stepForError({ application: 'Wajib.' }, CONSULTATION_STEPS), 2);
+    assert.equal(stepForError({ graphics_need: 'Wajib.' }, CONSULTATION_STEPS), 2);
     assert.equal(stepForError({ budget_range: 'Wajib.' }, CONSULTATION_STEPS), 3);
     assert.equal(stepForError({ input_facts: 'Array.' }, CONSULTATION_STEPS), null);
     assert.equal(stepForError(null, CONSULTATION_STEPS), null);

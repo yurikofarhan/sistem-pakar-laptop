@@ -38,6 +38,16 @@
                         >
                             Riwayat Diagnosis
                         </Link>
+                        <Link
+                            v-if="isAdmin"
+                            :href="route('dashboard')"
+                            class="inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                            :class="$page.url.startsWith('/admin')
+                                ? 'border-indigo-500 text-gray-900 dark:text-white'
+                                : 'border-transparent text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600 hover:text-gray-700 dark:hover:text-gray-300'"
+                        >
+                            Admin
+                        </Link>
                     </div>
                 </div>
 
@@ -126,6 +136,16 @@
                 >
                     Riwayat Diagnosis
                 </Link>
+                <Link
+                    v-if="isAdmin"
+                    :href="route('dashboard')"
+                    class="block pl-3 pr-4 py-2 border-l-4 text-base font-medium"
+                    :class="$page.url.startsWith('/admin')
+                        ? 'border-indigo-500 text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/50'
+                        : 'border-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600'"
+                >
+                    Admin
+                </Link>
                 <template v-if="user">
                     <div class="block pl-3 pr-4 py-2 text-base font-medium text-gray-600 dark:text-gray-400">
                         {{ user.name }}
@@ -166,7 +186,10 @@ import ThemeToggle from '@/components/ThemeToggle.vue';
 const page = usePage();
 const mobileMenuOpen = ref(false);
 
-const user = computed(() => page.props.auth.user);
+const user = computed(() => page.props.auth.user as { id: number; name: string; email: string; is_admin?: boolean } | null);
+
+// Hanya admin yang melihat tombol menuju panel admin.
+const isAdmin = computed(() => user.value?.is_admin === true);
 
 // Riwayat aktif kecuali halaman create (dicakup Mulai Konsultasi).
 const isRiwayatActive = computed(

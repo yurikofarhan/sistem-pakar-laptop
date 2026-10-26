@@ -17,6 +17,59 @@ class DiagnosticSessionController extends Controller
 
     /** Kolom yang boleh diurutkan di halaman riwayat (whitelist). */
     private const INDEX_SORTABLE = ['created_at'];
+
+    /** Key input_facts yang EKSKLUSIF mendukung multiple select (array). */
+    private const MULTI_SELECT_ALLOWED = ['application', 'secondary_needs'];
+
+    /** Daftar nilai yang diizinkan untuk tiap key multi-select. */
+    private const MULTI_SELECT_ALLOWED_VALUES = [
+        'application' => ['vscode', 'android-studio', 'docker', 'figma', 'photoshop', 'blender', 'sketchup', 'ms-office', 'browser'],
+        'secondary_needs' => ['gaming', 'video-editing', 'data-science', 'cad-3d', 'vm-emulator'],
+    ];
+
+    /**
+     * Validasi input_facts: izinkan array hanya untuk key multi-select
+     * (application, secondary_needs) dengan elemen string dari daftar
+     * yang diizinkan. Nilai scalar lain tetap diterima (kontrak lama).
+     *
+     * Mengembalikan aturan validasi Laravel.
+     */
+    private function inputFactsRules(): array
+    {
+        return [
+            'input_facts' => [
+                'required',
+                'array',
+                function ($attribute, $value, $fail) {
+                    foreach ($value as $key => $val) {
+                        if (is_array($val)) {
+                            // Array hanya boleh untuk key multi-select.
+                            if (!in_array($key, self::MULTI_SELECT_ALLOWED, true)) {
+                                $fail("The {$attribute}.{$key} must be a scalar (string, numeric, or boolean) — array tidak diizinkan untuk field ini.");
+                                continue;
+                            }
+                            // Setiap elemen harus string dan ada di daftar nilai yang diizinkan.
+                            $allowed = self::MULTI_SELECT_ALLOWED_VALUES[$key] ?? [];
+                            foreach ($val as $item) {
+                                if (!is_string($item)) {
+                                    $fail("The {$attribute}.{$key} must contain only strings.");
+                                    continue;
+                                }
+                                if (!in_array($item, $allowed, true)) {
+                                    $fail("The {$attribute}.{$key} contains unknown value \"{$item}\".");
+                                }
+                            }
+                            continue;
+                        }
+                        if (is_object($val)) {
+                            $fail("The {$attribute}.{$key} must be a scalar (string, numeric, or boolean).");
+                        }
+                    }
+                },
+            ],
+        ];
+    }
+
     /**
      * Display the create form.
      */
@@ -91,19 +144,7 @@ class DiagnosticSessionController extends Controller
      */
     public function storeApi(Request $request, ForwardChainingService $service): JsonResponse
     {
-        $validated = $request->validate([
-            'input_facts' => [
-                'required',
-                'array',
-                function ($attribute, $value, $fail) {
-                    foreach ($value as $key => $val) {
-                        if (is_array($val) || is_object($val)) {
-                            $fail("The {$attribute}.{$key} must be a scalar (string, numeric, or boolean).");
-                        }
-                    }
-                },
-            ],
-        ]);
+        $validated = $request->validate($this->inputFactsRules());
 
         try {
             DB::beginTransaction();
@@ -152,19 +193,7 @@ class DiagnosticSessionController extends Controller
      */
     public function store(Request $request, ForwardChainingService $service)
     {
-        $validated = $request->validate([
-            'input_facts' => [
-                'required',
-                'array',
-                function ($attribute, $value, $fail) {
-                    foreach ($value as $key => $val) {
-                        if (is_array($val) || is_object($val)) {
-                            $fail("The {$attribute}.{$key} must be a scalar (string, numeric, or boolean).");
-                        }
-                    }
-                },
-            ],
-        ]);
+        $validated = $request->validate($this->inputFactsRules());
 
         try {
             DB::beginTransaction();
