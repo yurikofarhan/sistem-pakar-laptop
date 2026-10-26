@@ -6,8 +6,11 @@
  * perpindahan langkah dan validasi per langkah yang dipisah.
  */
 
-/** Nilai form konsultasi: string dipilih atau null (belum dipilih). */
-export type WizardValues = Record<string, string | null>;
+/** Nilai form konsultasi: string (field tunggal), array (multi-select), atau null. */
+export type WizardFieldValue = string | string[] | null;
+
+/** Nilai form konsultasi, keyed by nama field. */
+export type WizardValues = Record<string, WizardFieldValue>;
 
 /** Definisi satu langkah wizard. */
 export interface WizardStep {
@@ -28,17 +31,29 @@ export interface WizardValidation {
 export const TOTAL_STEPS = 3;
 
 /**
- * Definisi langkah konsultasi. Nama field, opsi, dan kontrak request
- * identik dengan form lama — brand & portabilitas opsional.
+ * Definisi langkah konsultasi.
+ *
+ * Langkah 1 — kebutuhan utama (wajib).
+ * Langkah 2 — detail kebutuhan: aplikasi, intensitas, grafis, multitasking (wajib).
+ * Langkah 3 — anggaran (wajib) + preferensi merek & portabilitas (opsional).
+ *
+ * Pengguna TIDAK memilih spesifikasi (processor/RAM/storage/GPU) — itu
+ * disimpulkan sistem lewat aturan Forward Chaining. Field conclusion code
+ * inference TIDAK menggunakan prefix yang sama dengan field input agar
+ * tidak bentrok saat inferensi.
  */
 export const CONSULTATION_STEPS: WizardStep[] = [
     { title: 'Kebutuhan Utama', fields: ['usage'], requiredFields: ['usage'] },
     {
-        title: 'Spesifikasi Laptop',
-        fields: ['processor', 'ram_gb', 'storage_gb', 'brand', 'portability'],
-        requiredFields: ['processor', 'ram_gb', 'storage_gb'],
+        title: 'Detail Kebutuhan',
+        fields: ['application', 'secondary_needs', 'usage_intensity', 'graphics_need', 'multitasking'],
+        requiredFields: ['application', 'usage_intensity', 'graphics_need', 'multitasking'],
     },
-    { title: 'Anggaran & Konfirmasi', fields: ['budget_range'], requiredFields: ['budget_range'] },
+    {
+        title: 'Anggaran & Preferensi',
+        fields: ['budget_range', 'brand', 'portability'],
+        requiredFields: ['budget_range'],
+    },
 ];
 
 /**
@@ -75,7 +90,12 @@ export function validateWizardStep(
 
     for (const field of definition?.requiredFields ?? []) {
         const value = values[field];
-        if (value === null || value === '') {
+        if (Array.isArray(value)) {
+            // Multi-select: minimal satu pilihan.
+            if (value.length === 0) {
+                errors[field] = 'Pilih minimal satu.';
+            }
+        } else if (value === null || value === '') {
             errors[field] = 'Pilihan ini wajib diisi.';
         }
     }
@@ -105,11 +125,15 @@ export function stepForError(error: Record<string, string | string[]> | null | u
  * Kunci field yang sudah terisi (untuk payload input_facts).
  * Nilai null tidak dikirim — sama seperti perilaku form lama.
  */
-export function filledFacts(values: WizardValues): Record<string, string> {
-    const result: Record<string, string> = {};
+export function filledFacts(values: WizardValues): Record<string, string | string[]> {
+    const result: Record<string, string | string[]> = {};
 
     for (const [key, value] of Object.entries(values)) {
-        if (value !== null && value !== '') {
+        if (Array.isArray(value)) {
+            // Array kosong tidak dikirim — sama seperti null (tidak ada pilihan).
+            if (value.length === 0) continue;
+            result[key] = value;
+        } else if (value !== null && value !== '') {
             result[key] = value;
         }
     }

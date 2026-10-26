@@ -29,6 +29,7 @@ class ForwardChainingSelectionTest extends TestCase
         parent::setUp();
         $this->seed(\Database\Seeders\LaptopDataSeeder::class);
         $this->seed(\Database\Seeders\RuleDataSeeder::class);
+        $this->seed(\Database\Seeders\SpecificationRuleSeeder::class);
         $this->service = $this->app->make(ForwardChainingService::class);
     }
 
@@ -324,5 +325,109 @@ class ForwardChainingSelectionTest extends TestCase
         $this->assertNotEmpty($result['inference_log']);
         $names = array_column($result['inference_log'], 'rule_name');
         $this->assertContains('Budget Student Laptop', $names);
+    }
+
+    /**
+     * Katalog laptop menggunakan kesimpulan spesifikasi hasil inferensi (rec_*).
+     * Processor/RAM/storage/GPU dibanding batas hasil inferensi.
+     * Input pengguna lama (ram_gb, processor) yang tidak cocok mengalah
+     * terhadap hasil inferensi — bukan menggantikan secara diam-diam.
+     * Laptop tanpa rec yang terpicu tidak mengklaim pencocokan palsu.
+     */
+    public function test_inference_specs_become_catalog_requirements(): void
+    {
+        // Skenario: programming berat + grafis tinggi → rec:
+        // rec_processor=kelas-menengah, rec_ram_gb=16, rec_gpu=dedicated.
+        $session = $this->makeSession([
+            'usage' => 'programming',
+            'application' => 'android-studio',
+            'usage_intensity' => 'berat',
+            'graphics_need' => 'tinggi',
+            'multitasking' => 'tinggi',
+            'budget_range' => '> 15000000',
+            // Catatan: input ram_gb=8 TIDAK dipakai karena rec_ram_gb=16
+            // adalah sumber utama. Jangan sampai input menggantikan inferensi.
+        ]);
+        $this->service->infer($session);
+
+        $rec = $session->inference_result['final_facts'];
+        $this->assertSame('kelas-menengah', $rec['rec_processor']);
+        $this->assertSame('16', $rec['rec_ram_gb']);
+        $this->assertSame('dedicated', $rec['rec_gpu']);
+
+        $rows = $this->service->generateRecommendations($session);
+        $this->assertNotEmpty($rows);
+
+        // ASUS ROG (24jt): Ryzen5(tier2=menengah✔) RAM16(≥16✔) RTX3050(dedicated✔)
+        // → Memenuhi seluruh persyaratan inferensi.
+        $rog = LaptopSpec::where('model', 'ROG Zephyrus G14')->firstOrFail();
+        $this->assertArrayHasKey($rog->id, $rows);
+        $rogRow = $rows[$rog->id];
+        $this->assertSame('sesuai', $rogRow['status']);
+        $sources = array_column($rogRow['details']['requirements'], 'source');
+        $this->assertContains('inference', $sources);
+        $this->assertStringContainsString('inference', implode(' ', $sources));
+
+        // ASUS TUF (18.5jt): i7(tier3≥menengah✔) RAM16(✔) RTX3050(dedicated✔)
+        // → Sesuai juga.
+        $tuf = LaptopSpec::where('model', 'TUF Gaming A15')->firstOrFail();
+        $this->assertSame('sesuai', $rows[$tuf->id]['status']);
+
+        // ThinkPad X1 (28jt): i7(tier3≥menengah✔) RAM32(✔) tapi Intel Iris(integrated✗)
+        // → Gagal GPU → alternatif.
+        $x1 = LaptopSpec::where('model', 'ThinkPad X1 Carbon')->firstOrFail();
+        $x1Row = $rows[$x1->id] ?? null;
+        if ($x1Row !== null) {
+            $this->assertSame('alternatif', $x1Row['status']);
+        }
+
+        // Tidak ada laptop tanpa rec_ terpicu yang mengklaim spesifikasi terpenuhi
+        // padahal basis pengetahuan tidak menyimpulkan spesifikasi.
+        foreach ($rows as $row) {
+            $sources = $row['details']['requirements'] ?? [];
+            $hasInference = false;
+            foreach ($sources as $req) {
+                if (($req['source'] ?? '') === 'inference') {
+                    $hasInference = true;
+                    break;
+                }
+            }
+            // Setiap baris punya persyaratan inference atau keterbatasan.
+            $hasLimitations = !empty($row['details']['limitations'] ?? []);
+            $this->assertTrue(
+                $hasInference || $hasLimitations,
+                'Kandidat tanpa spesifikasi hasil inferensi harus ada keterbatasan'
+            );
+        }
+    }
+
+    /**
+     * Tanpa rec_* (sesi lama): perilaku katalog historis tetap utuh.
+     * Persyaratan dari input dan rule lama, bukan inferensi baru.
+     */
+    public function test_no_rec_falls_back_to_input_and_rule_requirements(): void
+    {
+        $session = $this->makeSession([
+            'usage' => 'programming',
+            // TIDAK ada usage_intensity → tidak ada rec_ dari SpecificationRuleSeeder
+            'budget_range' => '10000000 - 15000000',
+            'ram_gb' => '8',
+            'processor' => 'Intel Core i5',
+        ]);
+        $this->service->infer($session);
+
+        $rec = $session->inference_result['final_facts'];
+        $this->assertArrayNotHasKey('rec_processor', $rec);
+        $this->assertArrayNotHasKey('rec_ram_gb', $rec);
+        $this->assertArrayNotHasKey('rec_gpu', $rec);
+
+        $rows = $this->service->generateRecommendations($session);
+        $sources = array_column(
+            $rows[array_key_first($rows)]['details']['requirements'] ?? [],
+            'source'
+        );
+        // Tanpa rec_: sumber utama adalah input, bukan inference.
+        $this->assertNotContains('inference', $sources);
+        $this->assertContains('input', $sources);
     }
 }

@@ -20,6 +20,7 @@ class ForwardChainingServiceTest extends TestCase
         parent::setUp();
         $this->seed(\Database\Seeders\LaptopDataSeeder::class);
         $this->seed(\Database\Seeders\RuleDataSeeder::class);
+        $this->seed(\Database\Seeders\SpecificationRuleSeeder::class);
         $this->service = $this->app->make(ForwardChainingService::class);
     }
 

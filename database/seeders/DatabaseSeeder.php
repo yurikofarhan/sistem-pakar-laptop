@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             LaptopDataSeeder::class,
             RuleDataSeeder::class,
+            SpecificationRuleSeeder::class,
         ]);
     }
 }

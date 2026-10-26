@@ -20,6 +20,7 @@ class DiagnosticSessionFlowTest extends TestCase
         // Seed minimal data
         $this->seed(\Database\Seeders\LaptopDataSeeder::class);
         $this->seed(\Database\Seeders\RuleDataSeeder::class);
+        $this->seed(\Database\Seeders\SpecificationRuleSeeder::class);
     }
 
     public function test_user_can_submit_diagnosis_with_valid_input(): void
@@ -188,5 +189,138 @@ class DiagnosticSessionFlowTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors();
+    }
+
+    public function test_diagnosis_stores_spec_inference_result_with_new_fields(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('diagnostic-sessions.store'), [
+            'input_facts' => [
+                'usage' => 'programming',
+                'application' => 'android-studio',
+                'usage_intensity' => 'berat',
+                'graphics_need' => 'tinggi',
+                'multitasking' => 'tinggi',
+                'budget_range' => '> 15000000',
+            ],
+        ]);
+
+        $session = DiagnosticSession::where('user_id', $user->id)->first();
+        $this->assertNotNull($session->inference_result);
+
+        $finalFacts = $session->inference_result['final_facts'] ?? [];
+
+        // Aturan Programming Berat menyimpulkan processor & RAM.
+        $this->assertSame('kelas-menengah', $finalFacts['rec_processor']);
+        $this->assertSame('16', $finalFacts['rec_ram_gb']);
+        // Aturan Kebutuhan Grafis Tinggi menyimpulkan GPU.
+        $this->assertSame('dedicated', $finalFacts['rec_gpu']);
+
+        // Fakta input tetap utuh (tidak tertimpa).
+        $this->assertSame('programming', $finalFacts['usage']);
+        $this->assertSame('android-studio', $finalFacts['application']);
+        $this->assertSame('berat', $finalFacts['usage_intensity']);
+    }
+
+    // ------------------------------------------------------------------
+    // Multi-select: application array diterima, nilai & key divalidasi.
+    // ------------------------------------------------------------------
+
+    public function test_diagnosis_accepts_application_array_and_secondary_needs(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('diagnostic-sessions.store'), [
+            'input_facts' => [
+                'usage' => 'programming',
+                'application' => ['vscode', 'docker'],
+                'secondary_needs' => ['data-science', 'vm-emulator'],
+                'usage_intensity' => 'berat',
+                'graphics_need' => 'sedang',
+                'multitasking' => 'tinggi',
+                'budget_range' => '> 15000000',
+            ],
+        ]);
+
+        $session = DiagnosticSession::where('user_id', $user->id)->first();
+        $this->assertNotNull($session, 'Session harus dibuat');
+
+        // Array disimpan utuh (tidak di-flatten).
+        $this->assertSame(['vscode', 'docker'], $session->input_facts['application']);
+        $this->assertSame(['data-science', 'vm-emulator'], $session->input_facts['secondary_needs']);
+
+        // Fakta array sampai ke final_facts hasil inferensi.
+        $this->assertSame(['vscode', 'docker'], $session->inference_result['final_facts']['application']);
+    }
+
+    public function test_diagnosis_rejects_unknown_application_value(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('diagnostic-sessions.store'), [
+            'input_facts' => [
+                'usage' => 'kuliah',
+                'application' => ['notanapp'],
+                'usage_intensity' => 'ringan',
+                'graphics_need' => 'rendah',
+                'multitasking' => 'rendah',
+                'budget_range' => '< 10000000',
+            ],
+        ]);
+
+        $response->assertSessionHasErrors();
+    }
+
+    public function test_diagnosis_rejects_array_for_non_whitelisted_key(): void
+    {
+        $user = User::factory()->create();
+
+        // 'grafis' bukan key multi-select — array harus ditolak.
+        $response = $this->actingAs($user)->post(route('diagnostic-sessions.store'), [
+            'input_facts' => [
+                'usage' => 'kuliah',
+                'grafis' => ['tinggi'],
+                'budget_range' => '< 10000000',
+            ],
+        ]);
+
+        $response->assertSessionHasErrors();
+    }
+
+    public function test_diagnosis_rejects_unknown_secondary_needs_value(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('diagnostic-sessions.store'), [
+            'input_facts' => [
+                'usage' => 'kuliah',
+                'secondary_needs' => ['robotics'],
+                'budget_range' => '< 10000000',
+            ],
+        ]);
+
+        $response->assertSessionHasErrors();
+    }
+
+    public function test_diagnosis_legacy_string_application_still_accepted(): void
+    {
+        // Kontrak lama: application berupa string scalar tetap diterima.
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('diagnostic-sessions.store'), [
+            'input_facts' => [
+                'usage' => 'programming',
+                'application' => 'android-studio',
+                'usage_intensity' => 'berat',
+                'graphics_need' => 'tinggi',
+                'multitasking' => 'tinggi',
+                'budget_range' => '> 15000000',
+            ],
+        ]);
+
+        $session = DiagnosticSession::where('user_id', $user->id)->first();
+        $this->assertNotNull($session);
+        $this->assertSame('android-studio', $session->input_facts['application']);
     }
 }

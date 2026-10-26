@@ -70,13 +70,93 @@ class ForwardChainingService
             'greater_than_or_equal' => $actualValue >= $expectedValue,
             'less_than' => $actualValue < $expectedValue,
             'less_than_or_equal' => $actualValue <= $expectedValue,
-            'in' => is_array($expectedValue) && in_array($actualValue, $expectedValue),
-            'not_in' => is_array($expectedValue) && !in_array($actualValue, $expectedValue),
+            'in' => (function () use ($actualValue, $expectedValue): bool {
+                // Array aktual: kondisi benar jika setidaknya satu elemen ada
+                // dalam daftar nilai yang diharapkan (semantik OR).
+                if (is_array($actualValue)) {
+                    return is_array($expectedValue) && !empty(array_intersect($actualValue, $expectedValue));
+                }
+                // Scalar aktual: perilaku lama — string ada dalam daftar.
+                return is_array($expectedValue) && in_array($actualValue, $expectedValue, true);
+            })(),
+            'not_in' => (function () use ($actualValue, $expectedValue): bool {
+                // Array aktual: kondisi benar jika TIDAK ADA irisan dengan
+                // daftar nilai yang diharapkan (kebalikan dari 'in').
+                if (is_array($actualValue)) {
+                    return is_array($expectedValue) && empty(array_intersect($actualValue, $expectedValue));
+                }
+                // Scalar aktual: string bukan anggota daftar.
+                return is_array($expectedValue) && !in_array($actualValue, $expectedValue, true);
+            })(),
             'contains' => is_string($actualValue) && is_string($expectedValue) && strpos($actualValue, $expectedValue) !== false,
             'null' => $actualValue === null,
             'not_null' => $actualValue !== null,
             default => false,
         };
+    }
+
+    /**
+     * Kebijakan penggabungan kesimpulan spesifikasi (rec_*) yang deterministik,
+     * tidak bergantung pada urutan eksekusi aturan.
+     *
+     * - rec_ram_gb / rec_storage_gb adalah BATAS MINIMUM kapasitas → nilai
+     *   maksimum yang menang (laptop lebih besar tetap memenuhi syarat minimum).
+     * - rec_processor (kelas-dasar/menengah/tinggi) → kelas paling tinggi menang.
+     * - rec_gpu (dedicated/integrated) → 'dedicated' menang (persyaratan lebih kuat).
+     * - Nilai lainnya: kesimpulan baru TIDAK menimpa nilai existing
+     *   (yang pertama tercatat dipertahankan).
+     *
+     * @param array $facts fakta saat ini (referensi dibaca saja)
+     * @param string $key konklusi key (mis. rec_ram_gb)
+     * @param mixed $value nilai konklusi baru
+     * @return bool true bila kesimpulan baru boleh ditulis, false bila diabaikan
+     */
+    private function mergeConclusion(array &$facts, string $key, $value): bool
+    {
+        if (!array_key_exists($key, $facts)) {
+            return true;
+        }
+
+        $existing = $facts[$key];
+
+        // Batas minimum kapasitas: nilai maksimum menang.
+        if (in_array($key, ['rec_ram_gb', 'rec_storage_gb'], true)) {
+            $existingNum = $this->parseCapacityGb($existing);
+            $newNum = $this->parseCapacityGb($value);
+            if ($existingNum === null) {
+                return true; // lama tidak dapat diparsing, biarkan yang baru.
+            }
+            if ($newNum === null) {
+                return false; // baru tidak dapat diparsing, pertahankan lama.
+            }
+
+            return $newNum > $existingNum;
+        }
+
+        // Kelas processor: kelas paling tinggi menang.
+        if ($key === 'rec_processor') {
+            $tiers = ['kelas-dasar' => 1, 'kelas-menengah' => 2, 'kelas-tinggi' => 3];
+            $existingTier = $tiers[(string) $existing] ?? 0;
+            $newTier = $tiers[(string) $value] ?? 0;
+
+            return $newTier > $existingTier;
+        }
+
+        // GPU: 'dedicated' menang (persyaratan lebih kuat dari 'integrated').
+        if ($key === 'rec_gpu') {
+            $existingIsDedicated = (string) $existing === 'dedicated';
+            $newIsDedicated = (string) $value === 'dedicated';
+
+            if ($existingIsDedicated) {
+                return false; // existing dedicated sudah terkuat.
+            }
+
+            return $newIsDedicated; // baru dedicated → timpa integrated.
+        }
+
+        // Nilai lain (metadata/fakta non-spec, mis. laptop_category):
+        // pertahankan nilai yang pertama tercatat. Tidak ada overwrite.
+        return false;
     }
 
     /**
@@ -114,11 +194,20 @@ class ForwardChainingService
                     // Mark as activated
                     $activatedRules[$rule->id] = true;
 
-                    // Apply conclusions to facts
+                    // Apply conclusions to facts.
+                    // Kebijakan penggabungan eksplisit: kesimpulan spesifikasi
+                    // (rec_*) digabung secara semantik (batas minimum → nilai
+                    // maksimum), BUKAN oleh urutan iterasi/eksekusi aturan.
                     $conclusions = $rule->conclusions()->get();
                     foreach ($conclusions as $conclusion) {
                         $key = $conclusion->conclusion_code;
                         $value = $conclusion->conclusion_value;
+
+                        if (!$this->mergeConclusion($facts, $key, $value)) {
+                            // Nilai existing lebih kuat/lebih spesifik:
+                            // kesimpulan baru tidak ditulis (deterministik).
+                            continue;
+                        }
 
                         $facts[$key] = $value;
                         $newFacts[$key] = $value;
@@ -158,6 +247,10 @@ class ForwardChainingService
      * Flatten nested input facts to single level.
      * Example: ['spec' => ['cpu' => 'Intel']] -> ['spec.cpu' => 'Intel']
      *
+     * Array top-level (multi-select) dipertahankan utuh — tidak dipecah.
+     * Ini memastikan 'application' berisi ['vscode', 'blender'] agar
+     * matchCondition dapat memeriksa irisan elemen (OR semantics).
+     *
      * @param array $inputFacts
      * @param string $prefix
      * @return array
@@ -170,6 +263,14 @@ class ForwardChainingService
             $flatKey = $prefix ? "{$prefix}.{$key}" : $key;
 
             if (is_array($value)) {
+                // Top-level array (multi-select): preserve sebagai array utuh.
+                // Jangan dipecah ke dot-notation agar matchCondition dapat
+                // memeriksa setiap elemen terhadap daftar nilai yang diharapkan.
+                if ($prefix === '') {
+                    $flat[$key] = $value;
+                    continue;
+                }
+                // Nested array: flatten ke dot-notation (backward compat).
                 $flat = array_merge($flat, $this->flattenFacts($value, $flatKey));
             } else {
                 $flat[$flatKey] = $value;
@@ -205,7 +306,12 @@ class ForwardChainingService
 
         $budgetRange = $inputFacts['budget_range'] ?? null;
 
-        $requirements = $this->buildRequirements($inputFacts);
+        // Kesimpulan spesifikasi hasil inferensi (rec_*) sebagai sumber
+        // persyaratan utama bila tersedia. Sesi tanpa rec_* memakai
+        // perilaku historis (input + basis pengetahuan lama).
+        $finalFacts = $session->inference_result['final_facts'] ?? [];
+
+        $requirements = $this->buildRequirements($inputFacts, $finalFacts);
 
         // Aturan yang terpicu oleh fakta input dihitung sekali untuk semua
         // kandidat (sumber alasan, bukan skor).
@@ -269,17 +375,23 @@ class ForwardChainingService
     }
 
     /**
-     * Susun daftar persyaratan minimum dari input + basis pengetahuan.
+     * Susun daftar persyaratan minimum dari input + basis pengetahuan
+     * + kesimpulan inferensi spesifikasi.
      *
      * - Input eksplisit: processor (tier), ram_gb, storage_gb.
      * - Rule: syarat atribut laptop yang benar-benar ada pada rule dengan
      *   usage yang sama (mis. ram_gb >= 16 pada Programming / Content Creation).
      *   Rule tanpa syarat atribut laptop (kuliah, gaming, portable, brand)
      *   TIDAK dijadikan persyaratan — dilaporkan sebagai keterbatasan.
+     * - Inferensi (final_facts rec_*): bila diagnosis baru menghasilkan
+     *   kesimpulan spesifikasi, persyaratan ini adalah sumber UTAMA dan
+     *   mengesampingkan persyaratan input/rule untuk atribut yang sama.
      *
+     * @param array $inputFacts fakta input pengguna
+     * @param array $finalFacts hasil inferensi (opsional; tanpa rec_* = perilaku lama)
      * @return array{requirements: array, limitations: array}
      */
-    public function buildRequirements(array $inputFacts): array
+    public function buildRequirements(array $inputFacts, array $finalFacts = []): array
     {
         $requirements = [];
         $limitations = [];
@@ -336,10 +448,152 @@ class ForwardChainingService
             }
         }
 
+        // Persyaratan dari hasil inferensi spesifikasi (rec_*) — sumber utama.
+        // Bila ada, kesimpulan mengesampingkan persyaratan input/rule untuk
+        // atribut yang sama agar nilai lama tidak menggantikan inferensi.
+        $inferenceReqs = $this->buildInferenceRequirements($finalFacts);
+        if (!empty($inferenceReqs['requirements'])) {
+            $overrideKeys = array_map(
+                fn ($req) => $req['key'],
+                $inferenceReqs['requirements']
+            );
+            $requirements = array_values(array_filter(
+                $requirements,
+                fn ($req) => !in_array($req['key'], $overrideKeys, true)
+            ));
+            $requirements = array_merge($requirements, $inferenceReqs['requirements']);
+            foreach ($inferenceReqs['limitations'] as $lim) {
+                $limitations[] = $lim;
+            }
+        }
+
         return [
             'requirements' => $requirements,
             'limitations' => $limitations,
         ];
+    }
+
+    /**
+     * Susun persyaratan dari kesimpulan spesifikasi hasil inferensi (rec_*).
+     *
+     * Hanya atribut yang benar-benar disimpulkan aturan dipakai. Atribut
+     * tanpa kesimpulan tidak diberi nilai default. Kelas processor dan
+     * kategori GPU dipetakan lewat klasifikasi yang dapat dijelaskan; bila
+     * klasifikasi tidak dapat ditentukan, atribut dilaporkan tak dievaluasi.
+     *
+     * @param array $finalFacts
+     * @return array{requirements: array, limitations: array}
+     */
+    public function buildInferenceRequirements(array $finalFacts): array
+    {
+        if (empty($finalFacts)) {
+            return ['requirements' => [], 'limitations' => []];
+        }
+
+        $requirements = [];
+        $limitations = [];
+
+        // processor: `rec_processor` menyimpulkan kelas (dasar/menengah/tinggi).
+        if (($rec = $finalFacts['rec_processor'] ?? null) !== null && $rec !== '') {
+            $tier = $this->inferredProcessorTier((string) $rec);
+            if ($tier === null) {
+                $limitations[] = 'Hasil inferensi processor ('.(string) $rec.') tidak dapat dipetakan ke tingkat keluarga processor untuk pencocokan katalog.';
+            } else {
+                $requirements[] = [
+                    'key' => 'processor',
+                    'label' => 'Processor',
+                    'operator' => 'tier_gte',
+                    'required' => (string) $rec,
+                    'required_label' => $this->inferredProcessorLabel((string) $rec),
+                    'required_tier' => $tier,
+                    'source' => 'inference',
+                    'source_label' => 'hasil inferensi (aturan)',
+                ];
+            }
+        }
+
+        // RAM: `rec_ram_gb` menyimpulkan batas minimum kapasitas.
+        if (isset($finalFacts['rec_ram_gb']) && $finalFacts['rec_ram_gb'] !== '') {
+            $ramGb = $this->parseCapacityGb($finalFacts['rec_ram_gb']);
+            if ($ramGb === null) {
+                $limitations[] = 'Hasil inferensi RAM ('.(string) $finalFacts['rec_ram_gb'].') tidak dapat dijadikan batas kapasitas untuk pencocokan katalog.';
+            } else {
+                $requirements[] = [
+                    'key' => 'ram_gb',
+                    'label' => 'RAM',
+                    'operator' => 'greater_than_or_equal',
+                    'required' => $ramGb,
+                    'required_label' => $this->formatCapacity($ramGb),
+                    'source' => 'inference',
+                    'source_label' => 'hasil inferensi (aturan)',
+                ];
+            }
+        }
+
+        // Storage: `rec_storage_gb` menyimpulkan batas minimum kapasitas.
+        // Tidak menambahkan "SSD" — basis pengetahuan hanya menentukan kapasitas.
+        if (isset($finalFacts['rec_storage_gb']) && $finalFacts['rec_storage_gb'] !== '') {
+            $storageGb = $this->parseCapacityGb($finalFacts['rec_storage_gb']);
+            if ($storageGb === null) {
+                $limitations[] = 'Hasil inferensi penyimpanan ('.(string) $finalFacts['rec_storage_gb'].') tidak dapat dijadikan batas kapasitas untuk pencocokan katalog.';
+            } else {
+                $requirements[] = [
+                    'key' => 'storage_gb',
+                    'label' => 'Penyimpanan',
+                    'operator' => 'greater_than_or_equal',
+                    'required' => $storageGb,
+                    'required_label' => $this->formatCapacity($storageGb),
+                    'source' => 'inference',
+                    'source_label' => 'hasil inferensi (aturan)',
+                ];
+            }
+        }
+
+        // GPU: `rec_gpu` menyimpulkan kategori (dedicated/integrated).
+        if (($recGpu = $finalFacts['rec_gpu'] ?? null) !== null && $recGpu !== '') {
+            $category = (string) $recGpu;
+            if (!in_array($category, ['dedicated', 'integrated'], true)) {
+                $limitations[] = 'Hasil inferensi GPU ('.(string) $recGpu.') tidak dikenal sehingga atribut GPU tidak dapat dievaluasi pada katalog.';
+            } else {
+                $requirements[] = [
+                    'key' => 'gpu',
+                    'label' => 'GPU',
+                    'operator' => 'gpu_category',
+                    'required' => $category,
+                    'required_label' => $category === 'dedicated' ? 'GPU diskret' : 'GPU terintegrasi',
+                    'source' => 'inference',
+                    'source_label' => 'hasil inferensi (aturan)',
+                ];
+            }
+        }
+
+        return ['requirements' => $requirements, 'limitations' => $limitations];
+    }
+
+    /**
+     * Petakan kelas processor hasil inferensi ke tingkat keluarga.
+     * kelas-dasar=1, kelas-menengah=2, kelas-tinggi=3.
+     * Konsisten dengan classifyProcessorTier() (i3=1, i5=2, i7=3).
+     */
+    public function inferredProcessorTier(string $recValue): ?int
+    {
+        return match ($recValue) {
+            'kelas-dasar' => 1,
+            'kelas-menengah' => 2,
+            'kelas-tinggi' => 3,
+            default => null,
+        };
+    }
+
+    /** Label kelas processor hasil inferensi. */
+    public function inferredProcessorLabel(string $recValue): string
+    {
+        return match ($recValue) {
+            'kelas-dasar' => 'Processor kelas dasar',
+            'kelas-menengah' => 'Processor kelas menengah',
+            'kelas-tinggi' => 'Processor kelas tinggi',
+            default => $recValue,
+        };
     }
 
     /**
@@ -567,11 +821,90 @@ class ForwardChainingService
             ];
         }
 
+        if ($key === 'gpu') {
+            $actual = (string) $spec->graphics;
+            $actualCategory = $this->classifyGpuCategory($actual);
+            $reqCategory = (string) $req['required'];
+            $reqLabel = $req['required_label'] ?? $reqCategory;
+
+            // Katalog tidak mencatat kategori GPU yang dapat dievaluasi.
+            if ($actual === '' || $actualCategory === null) {
+                return [
+                    'passed' => false,
+                    'actual_label' => 'tidak tercatat',
+                    'reason' => "GPU {$actual} tidak dapat diklasifikasikan, belum dapat memenuhi {$reqLabel} ({$sourceLabel})",
+                ];
+            }
+
+            if ($reqCategory === 'integrated' && $actualCategory === $reqCategory) {
+                return [
+                    'passed' => true,
+                    'actual_label' => $actual,
+                    'reason' => "GPU terpenuhi ({$actual}, kebutuhan {$reqLabel} — {$sourceLabel})",
+                ];
+            }
+            if ($reqCategory === 'dedicated' && $actualCategory === 'dedicated') {
+                return [
+                    'passed' => true,
+                    'actual_label' => $actual,
+                    'reason' => "GPU dedicated terpenuhi ({$actual}, kebutuhan {$reqLabel} — {$sourceLabel})",
+                ];
+            }
+
+            return [
+                'passed' => false,
+                'actual_label' => $actual,
+                'reason' => "GPU {$actual} belum memenuhi kebutuhan {$reqLabel} ({$sourceLabel})",
+            ];
+        }
+
         return [
             'passed' => false,
             'actual_label' => '-',
             'reason' => "Syarat {$key} tidak dikenal",
         ];
+    }
+
+    /**
+     * Klasifikasi kategori GPU laptop dari teks `graphics`.
+     *
+     * - dedicated: nama keluarga NVIDIA GeForce/RTX/GTX atau AMD Radeon RX.
+     * - integrated: Intel UHD/Iris, AMD Radeon Graphics tanpa seri RX visioned.
+     * - Tak dikenal: nilai kosong atau pola di luar dua kategori -> null
+     *   (atribut dilaporkan tidak dapat dievaluasi, bukan dianggap cocok).
+     *
+     * @return 'dedicated'|'integrated'|null
+     */
+    public function classifyGpuCategory($graphics): ?string
+    {
+        if (!is_string($graphics) || trim($graphics) === '') {
+            return null;
+        }
+        $g = mb_strtolower(trim($graphics));
+
+        $isDedicated =
+            str_contains($g, 'nvidia')
+            || str_contains($g, 'geforce')
+            || str_contains($g, 'rtx')
+            || str_contains($g, 'gtx')
+            // AMD diskret (bukan "AMD Radeon Graphics" bawaan CPU).
+            || preg_match('/radeon\s*rx/', $g) === 1;
+
+        if ($isDedicated) {
+            return 'dedicated';
+        }
+
+        $isIntegrated =
+            str_contains($g, 'intel')
+            || str_contains($g, 'uhd')
+            || str_contains($g, 'iris')
+            || str_contains($g, 'radeon');
+
+        if ($isIntegrated) {
+            return 'integrated';
+        }
+
+        return null;
     }
 
     /**

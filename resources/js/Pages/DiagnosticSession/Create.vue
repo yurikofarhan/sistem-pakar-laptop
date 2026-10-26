@@ -5,10 +5,10 @@
                 <!-- Header + progres -->
                 <div class="px-6 py-8 border-b border-gray-200 dark:border-gray-700">
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                        Konsultasi Laptop Mahasiswa
+                        Konsultasi Kebutuhan Laptop
                     </h1>
                     <p class="text-gray-600 dark:text-gray-400">
-                        Jawab pertanyaan di bawah ini untuk mendapatkan rekomendasi laptop yang paling sesuai dengan kebutuhan akademik Anda.
+                        Jawab pertanyaan tentang kebutuhan akademik Anda. Sistem akan menyimpulkan rekomendasi spesifikasi laptop menggunakan metode Forward Chaining.
                     </p>
 
                     <!-- Indikator progres: Langkah X dari 3 -->
@@ -65,70 +65,127 @@
                         <p v-if="errors.usage" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.usage }}</p>
                     </section>
 
-                    <!-- Langkah 2: Spesifikasi -->
                     <section v-else-if="step === 2" aria-labelledby="step-2-title">
                         <h2 id="step-2-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                            Spesifikasi Laptop
+                            Detail Kebutuhan
                         </h2>
                         <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
-                            Tentukan spesifikasi minimum sesuai kebutuhan Anda.
+                            Beri tahu detail pemakaian Anda — informasi ini dipakai aturan untuk menyimpulkan spesifikasi yang direkomendasikan.
                         </p>
 
                         <div class="space-y-8">
                             <div>
                                 <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                                    Processor apa yang Anda butuhkan?
+                                    Aplikasi apa yang sering Anda gunakan?
                                 </h3>
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <ChoiceCard
-                                        v-for="option in processorOptions"
-                                        :key="option.value"
-                                        name="processor"
-                                        :value="option.value"
-                                        :label="option.label"
-                                        :hint="option.hint"
-                                        v-model="form.processor"
-                                    />
-                                </div>
-                                <p v-if="errors.processor" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.processor }}</p>
+                                <SearchableMultiSelect
+                                    v-model="form.application"
+                                    :options="applicationOptions"
+                                    label="Aplikasi yang sering digunakan"
+                                    placeholder="Cari aplikasi..."
+                                    empty-text="Aplikasi tidak ditemukan"
+                                    :error="errors.application"
+                                    input-id="application"
+                                />
                             </div>
 
                             <div>
                                 <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                                    Berapa RAM minimum yang Anda butuhkan?
+                                    Apakah ada kebutuhan tambahan?
+                                    <span class="font-normal text-gray-500 dark:text-gray-400">(opsional)</span>
                                 </h3>
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <ChoiceCard
-                                        v-for="option in ramOptions"
-                                        :key="option.value"
-                                        name="ram_gb"
-                                        :value="option.value"
-                                        :label="option.label"
-                                        :hint="option.hint"
-                                        v-model="form.ram_gb"
-                                    />
-                                </div>
-                                <p v-if="errors.ram_gb" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.ram_gb }}</p>
+                                <SearchableMultiSelect
+                                    v-model="form.secondary_needs"
+                                    :options="secondaryNeedsOptions"
+                                    label="Kebutuhan tambahan"
+                                    placeholder="Cari kebutuhan..."
+                                    empty-text="Kebutuhan tidak ditemukan"
+                                    :error="errors.secondary_needs"
+                                    input-id="secondary-needs"
+                                />
                             </div>
 
                             <div>
                                 <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                                    Berapa kapasitas penyimpanan minimum?
+                                    Seberapa intens penggunaan laptop Anda?
                                 </h3>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
-                                        v-for="option in storageOptions"
+                                        v-for="option in intensityOptions"
                                         :key="option.value"
-                                        name="storage_gb"
+                                        name="usage_intensity"
                                         :value="option.value"
                                         :label="option.label"
                                         :hint="option.hint"
-                                        v-model="form.storage_gb"
+                                        v-model="form.usage_intensity"
                                     />
                                 </div>
-                                <p v-if="errors.storage_gb" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.storage_gb }}</p>
+                                <p v-if="errors.usage_intensity" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.usage_intensity }}</p>
                             </div>
 
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                    Seberapa besar kebutuhan grafis Anda?
+                                </h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <ChoiceCard
+                                        v-for="option in graphicsOptions"
+                                        :key="option.value"
+                                        name="graphics_need"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        :hint="option.hint"
+                                        v-model="form.graphics_need"
+                                    />
+                                </div>
+                                <p v-if="errors.graphics_need" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.graphics_need }}</p>
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                    Seberapa tinggi kebutuhan multitasking Anda?
+                                </h3>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <ChoiceCard
+                                        v-for="option in multitaskingOptions"
+                                        :key="option.value"
+                                        name="multitasking"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        :hint="option.hint"
+                                        v-model="form.multitasking"
+                                    />
+                                </div>
+                                <p v-if="errors.multitasking" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.multitasking }}</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Langkah 3: Anggaran + Preferensi + Ringkasan -->
+                    <section v-else aria-labelledby="step-3-title">
+                        <h2 id="step-3-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                            Anggaran &amp; Preferensi
+                        </h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                            Atur batas anggaran serta preferensi opsional Anda. Laptop di luar rentang anggaran akan dikeluarkan dari katalog. Rekomendasi spesifikasi tetap disimpulkan sistem berdasarkan kebutuhan Anda sebelumnya.
+                        </p>
+
+                        <fieldset>
+                            <legend class="sr-only">Berapa anggaran maksimal Anda?</legend>
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <ChoiceCard
+                                    v-for="option in budgetOptions"
+                                    :key="option.value"
+                                    name="budget_range"
+                                    :value="option.value"
+                                    :label="option.label"
+                                    v-model="form.budget_range"
+                                />
+                            </div>
+                        </fieldset>
+                        <p v-if="errors.budget_range" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.budget_range }}</p>
+
+                        <div class="mt-8 space-y-8">
                             <div>
                                 <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
                                     Apakah Anda memiliki preferensi merek laptop?
@@ -167,31 +224,6 @@
                                 <p v-if="errors.portability" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.portability }}</p>
                             </div>
                         </div>
-                    </section>
-
-                    <!-- Langkah 3: Anggaran + ringkasan + konfirmasi -->
-                    <section v-else aria-labelledby="step-3-title">
-                        <h2 id="step-3-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                            Anggaran &amp; Konfirmasi
-                        </h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                            Laptop di luar rentang anggaran ini akan dikeluarkan dari rekomendasi.
-                        </p>
-
-                        <fieldset>
-                            <legend class="sr-only">Berapa anggaran maksimal Anda?</legend>
-                            <div class="grid gap-3 sm:grid-cols-3">
-                                <ChoiceCard
-                                    v-for="option in budgetOptions"
-                                    :key="option.value"
-                                    name="budget_range"
-                                    :value="option.value"
-                                    :label="option.label"
-                                    v-model="form.budget_range"
-                                />
-                            </div>
-                        </fieldset>
-                        <p v-if="errors.budget_range" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.budget_range }}</p>
 
                         <!-- Ringkasan jawaban -->
                         <div class="mt-8 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
@@ -261,6 +293,7 @@ import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Button from '@/components/Button.vue';
 import ChoiceCard from '@/components/ChoiceCard.vue';
+import SearchableMultiSelect from '@/components/SearchableMultiSelect.vue';
 import { CONSULTATION_STEPS, TOTAL_STEPS, advanceStep, clampStep, filledFacts, stepForError, validateWizardStep } from '@/utils/wizard';
 
 interface ChoiceOption {
@@ -271,12 +304,14 @@ interface ChoiceOption {
 
 interface FormState {
     brand: string | null;
-    processor: string | null;
-    ram_gb: string | null;
-    storage_gb: string | null;
     budget_range: string | null;
     usage: string | null;
     portability: string | null;
+    application: string[];
+    secondary_needs: string[];
+    usage_intensity: string | null;
+    graphics_need: string | null;
+    multitasking: string | null;
 }
 
 // Laravel mengirim pesan validasi sebagai string per field (Inertia onError).
@@ -295,27 +330,6 @@ const usageOptions: ChoiceOption[] = [
     { value: 'programming', label: 'Programming dan development', hint: 'Kode, kompilasi, container' },
     { value: 'content-creation', label: 'Content creation', hint: 'Desain, video, streaming' },
     { value: 'gaming', label: 'Gaming', hint: 'Game dan hiburan' },
-];
-
-const processorOptions: ChoiceOption[] = [
-    { value: 'Intel Core i3', label: 'Intel Core i3', hint: 'Untuk tugas ringan' },
-    { value: 'Intel Core i5', label: 'Intel Core i5', hint: 'Untuk tugas sedang' },
-    { value: 'Intel Core i7', label: 'Intel Core i7', hint: 'Untuk tugas berat' },
-    { value: 'AMD Ryzen 3', label: 'AMD Ryzen 3', hint: 'Untuk tugas ringan' },
-    { value: 'AMD Ryzen 5', label: 'AMD Ryzen 5', hint: 'Untuk tugas sedang' },
-];
-
-const ramOptions: ChoiceOption[] = [
-    { value: '4', label: '4 GB', hint: 'Untuk tugas sangat ringan' },
-    { value: '8', label: '8 GB', hint: 'Standar untuk mahasiswa' },
-    { value: '16', label: '16 GB', hint: 'Untuk multitasking berat' },
-    { value: '32', label: '32 GB', hint: 'Untuk development/VM' },
-];
-
-const storageOptions: ChoiceOption[] = [
-    { value: '256', label: '256 GB SSD', hint: 'Sistem operasi dan file dasar' },
-    { value: '512', label: '512 GB SSD', hint: 'Cukup untuk mahasiswa' },
-    { value: '1000', label: '1 TB SSD', hint: 'Untuk storage besar' },
 ];
 
 const budgetOptions: ChoiceOption[] = [
@@ -337,33 +351,84 @@ const portabilityOptions: ChoiceOption[] = [
     { value: 'low', label: 'Tidak terlalu penting', hint: 'Lebih sering di tempat tetap' },
 ];
 
+const applicationOptions: ChoiceOption[] = [
+    { value: 'vscode', label: 'VS Code', hint: 'Editor kode, ringan untuk coding ringan-sedang' },
+    { value: 'android-studio', label: 'Android Studio', hint: 'Emulasi Android, sangat berat' },
+    { value: 'docker', label: 'Docker', hint: 'Kontainer, emulasi runtime, development' },
+    { value: 'figma', label: 'Figma', hint: 'Desain UI/UX' },
+    { value: 'photoshop', label: 'Photoshop', hint: 'Edit foto, desain grafis' },
+    { value: 'blender', label: 'Blender', hint: '3D modeling dan animasi' },
+    { value: 'sketchup', label: 'SketchUp', hint: 'Pemodelan 3D arsitektur' },
+    { value: 'ms-office', label: 'MS Office', hint: 'Word, Excel, PowerPoint' },
+    { value: 'browser', label: 'Browser (banyak tab)', hint: 'Riset, kuliah online' },
+];
+
+const secondaryNeedsOptions: ChoiceOption[] = [
+    { value: 'gaming', label: 'Gaming', hint: 'Game dan hiburan' },
+    { value: 'video-editing', label: 'Video Editing', hint: 'Edit dan render video' },
+    { value: 'data-science', label: 'Data Science/AI', hint: 'Analisis, machine learning' },
+    { value: 'cad-3d', label: 'CAD/3D', hint: 'Pemodelan arsitektur/teknik' },
+    { value: 'vm-emulator', label: 'Virtual Machine/Emulator', hint: 'Jalankan OS/emulator kedua' },
+];
+
+const intensityOptions: ChoiceOption[] = [
+    { value: 'ringan', label: 'Ringan', hint: 'Satu aplikasi, penggunaan singkat' },
+    { value: 'sedang', label: 'Sedang', hint: 'Beberapa aplikasi, beberapa jam per hari' },
+    { value: 'berat', label: 'Berat', hint: 'Berbagai aplikasi sekaligus, berjam-jam' },
+];
+
+const graphicsOptions: ChoiceOption[] = [
+    { value: 'rendah', label: 'Rendah', hint: 'Tidak ada editing visual, hanya dokumen' },
+    { value: 'sedang', label: 'Sedang', hint: 'Desain ringan, edit foto occasional' },
+    { value: 'tinggi', label: 'Tinggi', hint: 'Editing video, 3D, gaming' },
+];
+
+const multitaskingOptions: ChoiceOption[] = [
+    { value: 'rendah', label: 'Rendah', hint: 'Satu aplikasi fokus dalam satu waktu' },
+    { value: 'sedang', label: 'Sedang', hint: 'Kadang buka beberapa aplikasi sekaligus' },
+    { value: 'tinggi', label: 'Tinggi', hint: 'Sering banyak aplikasi terbuka bersamaan' },
+];
+
 const form = ref<FormState>({
     brand: null,
-    processor: null,
-    ram_gb: null,
-    storage_gb: null,
     budget_range: null,
     usage: null,
     portability: null,
+    application: [],
+    secondary_needs: [],
+    usage_intensity: null,
+    graphics_need: null,
+    multitasking: null,
 });
 
 const errors = ref<ErrorResponse>({});
 const isLoading = ref(false);
 const step = ref(1);
 
-const lookupLabel = (options: ChoiceOption[], value: string | null): string | null => {
+const lookupLabel = (options: ChoiceOption[], value: string | string[] | null): string | null => {
     if (!value) return null;
+
+    if (Array.isArray(value)) {
+        if (value.length === 0) return null;
+        const labels = value
+            .map((v) => options.find((option) => option.value === v)?.label ?? v);
+
+        return labels.join(', ');
+    }
+
     return options.find((option) => option.value === value)?.label ?? value;
 };
 
 const summaryItems = computed(() => [
     { field: 'usage', title: 'Kebutuhan Utama', step: 1, value: lookupLabel(usageOptions, form.value.usage) },
-    { field: 'processor', title: 'Processor', step: 2, value: lookupLabel(processorOptions, form.value.processor) },
-    { field: 'ram_gb', title: 'RAM', step: 2, value: lookupLabel(ramOptions, form.value.ram_gb) },
-    { field: 'storage_gb', title: 'Penyimpanan', step: 2, value: lookupLabel(storageOptions, form.value.storage_gb) },
-    { field: 'brand', title: 'Merek', step: 2, value: lookupLabel(brandOptions, form.value.brand) },
-    { field: 'portability', title: 'Portabilitas', step: 2, value: lookupLabel(portabilityOptions, form.value.portability) },
+    { field: 'application', title: 'Aplikasi', step: 2, value: lookupLabel(applicationOptions, form.value.application) },
+    { field: 'secondary_needs', title: 'Kebutuhan Tambahan', step: 2, value: lookupLabel(secondaryNeedsOptions, form.value.secondary_needs) },
+    { field: 'usage_intensity', title: 'Intensitas', step: 2, value: lookupLabel(intensityOptions, form.value.usage_intensity) },
+    { field: 'graphics_need', title: 'Kebutuhan Grafis', step: 2, value: lookupLabel(graphicsOptions, form.value.graphics_need) },
+    { field: 'multitasking', title: 'Multitasking', step: 2, value: lookupLabel(multitaskingOptions, form.value.multitasking) },
     { field: 'budget_range', title: 'Anggaran', step: 3, value: lookupLabel(budgetOptions, form.value.budget_range) },
+    { field: 'brand', title: 'Merek', step: 3, value: lookupLabel(brandOptions, form.value.brand) },
+    { field: 'portability', title: 'Portabilitas', step: 3, value: lookupLabel(portabilityOptions, form.value.portability) },
 ]);
 
 /** Validasi klien per langkah (field wajib). Server tetap otoritatif. */

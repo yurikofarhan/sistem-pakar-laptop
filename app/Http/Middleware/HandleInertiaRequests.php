@@ -41,6 +41,7 @@ class HandleInertiaRequests extends Middleware
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
+                    'is_admin' => $request->user()->canAccessAdmin(),
                 ] : null,
             ],
             // Flash global untuk toast (lihat resources/js/components/Toast.vue).

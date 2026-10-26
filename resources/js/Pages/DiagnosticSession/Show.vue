@@ -8,7 +8,8 @@
                         Hasil Diagnosa
                     </h1>
                     <p class="text-gray-600 dark:text-gray-400">
-                        Diagnosa selesai. Berikut adalah rekomendasi laptop yang paling cocok untuk Anda.
+                        Diagnosa selesai. Berikut spesifikasi laptop yang direkomendasikan
+                        sistem serta contoh laptop yang sesuai anggaran Anda.
                     </p>
                     <!-- Ringkas status pemenuhan persyaratan -->
                     <p
@@ -149,6 +150,18 @@
                                     {{ formatFactValue('usage') }}
                                 </p>
                             </div>
+                            <div v-if="formatFactValue('application')">
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Aplikasi</p>
+                                <p class="font-medium text-gray-900 dark:text-white">
+                                    {{ formatFactValue('application') }}
+                                </p>
+                            </div>
+                            <div v-if="formatFactValue('secondary_needs')">
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Kebutuhan Tambahan</p>
+                                <p class="font-medium text-gray-900 dark:text-white">
+                                    {{ formatFactValue('secondary_needs') }}
+                                </p>
+                            </div>
                             <div v-if="formatFactValue('budget_range')">
                                 <p class="text-sm text-gray-500 dark:text-gray-400">Anggaran</p>
                                 <p class="font-medium text-gray-900 dark:text-white">
@@ -161,6 +174,50 @@
                                     {{ formatFactValue('portability') }}
                                 </p>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== Spesifikasi Rekomendasi (output utama Forward Chaining) ===== -->
+                    <div class="px-6 py-6 border-b border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                Spesifikasi Rekomendasi
+                            </h2>
+                            <StatusBadge variant="info">Hasil Inferensi</StatusBadge>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                            Spesifikasi berikut disimpulkan dari evaluasi aturan
+                            Forward Chaining atas kebutuhan yang Anda pilih — bukan
+                            rekomendasi di luar pertimbangan sistem.
+                        </p>
+
+                        <template v-if="recommendedSpecs.length > 0">
+                            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div
+                                    v-for="spec in recommendedSpecs"
+                                    :key="spec.key"
+                                    class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700"
+                                >
+                                    <dt class="text-sm text-gray-500 dark:text-gray-400 mb-1">
+                                        {{ spec.label }}
+                                    </dt>
+                                    <dd class="text-base font-semibold text-gray-900 dark:text-white">
+                                        {{ spec.value }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </template>
+
+                        <!-- Tidak ada aturan yang menyimpulkan spesifikasi -->
+                        <div
+                            v-else
+                            class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4"
+                        >
+                            <p class="text-sm text-amber-800 dark:text-amber-200">
+                                <span class="font-semibold">Spesifikasi belum dapat disimpulkan lengkap.</span>
+                                Tidak ada aturan yang terpicu oleh kebutuhan yang Anda
+                                pilih untuk menentukan spesifikasi yang direkomendasikan.
+                            </p>
                         </div>
                     </div>
 
@@ -246,6 +303,16 @@
                             <span class="font-semibold">Tidak ada laptop yang memenuhi seluruh persyaratan Anda.</span>
                             Rekomendasi di bawah merupakan alternatif dengan kompromi pada spesifikasi tertentu —
                             persyaratan yang belum terpenuhi dicantumkan pada tiap kandidat.
+                        </p>
+                    </div>
+
+                    <!-- Keterangan: katalog = contoh laptop pendukung, bukan output utama -->
+                    <div class="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-xl">
+                        <p class="text-sm text-indigo-800 dark:text-indigo-200">
+                            <span class="font-semibold">Contoh Laptop yang Sesuai.</span>
+                            Daftar ini adalah katalog pendukung — contoh laptop yang sesuai
+                            spesifikasi hasil inferensi pada menu Ringkasan, bukan hasil
+                            utama sistem pakar.
                         </p>
                     </div>
 
@@ -631,6 +698,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import Button from '@/components/Button.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
+import { collectRecommendedSpecs, hasAnyInferredSpec } from '@/utils/specRecommendation';
 import type { DiagnosticSession } from '@/types/diagnostic-session';
 
 type Recommendation = {
@@ -785,14 +853,14 @@ const alternativeRecs = computed(() =>
 const groups = computed(() => [
     {
         key: 'sesuai',
-        title: 'Memenuhi Semua Persyaratan',
-        badge: 'Memenuhi persyaratan',
+        title: 'Contoh Laptop yang Sesuai',
+        badge: 'Contoh sesuai',
         description: 'Seluruh persyaratan yang dievaluasi lolos untuk kandidat ini.',
         recs: fullMatchRecs.value,
     },
     {
         key: 'alternatif',
-        title: 'Alternatif dengan Kompromi',
+        title: 'Contoh Laptop Alternatif dengan Kompromi',
         badge: 'Alternatif',
         description: 'Ada persyaratan yang belum terpenuhi — detailnya tercantum per kandidat.',
         recs: alternativeRecs.value,
@@ -837,8 +905,24 @@ const compareRows: Array<{ label: string; value: (rec: Recommendation) => string
 const formatFactValue = (key: string): string | null => {
     if (!props.session.input_facts) return null;
     const facts = props.session.input_facts as Record<string, any>;
-    return facts[key] ?? null;
+    const value = facts[key];
+
+    // Multi-select (application / secondary_needs) dapat berupa array;
+    // tampilkan sebagai daftar yang dipisah koma, bukan representasi mentah.
+    if (Array.isArray(value)) {
+        return value.length === 0 ? null : value.join(', ');
+    }
+
+    return value ?? null;
 };
+
+/** Spesifikasi rekomendasi dari inferensi Forward Chaining (final_facts rec_*). */
+const recommendedSpecs = computed(() => {
+    const finalFacts = props.session.inference_result?.final_facts as
+        | Record<string, any>
+        | undefined;
+    return collectRecommendedSpecs(finalFacts);
+});
 
 // Format budget_range mentah ("< 10000000", "10000000 - 15000000", "> 15000000")
 // menjadi label Rupiah yang mudah dibaca.
