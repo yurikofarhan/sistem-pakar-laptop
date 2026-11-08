@@ -32,7 +32,7 @@ class UserController extends Controller
     private const INDEX_SORTABLE = ['name', 'email', 'created_at'];
 
     /** Role yang valid — satu-satunya sumber kebenaran daftar role. */
-    private const ROLES = ['user', 'admin'];
+    private const ROLES = ['user', 'mahasiswa', 'teknisi', 'admin'];
 
     /**
      * Daftar pengguna dengan pencarian, filter role, dan paginasi server-side.
@@ -94,8 +94,8 @@ class UserController extends Controller
                     return back()->with('success', 'Role pengguna tidak berubah.');
                 }
 
-                // Turunkan admin -> user: pastikan masih ada admin lain.
-                if ($locked->role === 'admin' && $newRole === 'user') {
+                // Turunkan admin ke role non-admin: pastikan masih ada admin lain.
+                if ($locked->role === 'admin' && $newRole !== 'admin') {
                     // Kunci baris admin via select ... FOR UPDATE (valid di
                     // PostgreSQL); hitung di PHP. `->count()` + lockForUpdate()
                     // menghasilkan `SELECT count(*) ... FOR UPDATE` yang ditolak
@@ -115,9 +115,13 @@ class UserController extends Controller
                 $locked->role = $newRole;
                 $locked->save();
 
-                return back()->with('success', $newRole === 'admin'
-                    ? 'Role pengguna diubah menjadi admin.'
-                    : 'Role pengguna diubah menjadi user.');
+                $label = match ($newRole) {
+                    'admin' => 'admin',
+                    'teknisi' => 'teknisi',
+                    default => 'mahasiswa',
+                };
+
+                return back()->with('success', "Role pengguna diubah menjadi {$label}.");
             });
         } catch (\Throwable) {
             return back()->with('error', 'Gagal memperbarui role. Silakan coba lagi.');

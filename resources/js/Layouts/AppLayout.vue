@@ -1,5 +1,5 @@
 <template>
-    <div class="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
+    <div class="flex min-h-screen flex-col bg-canvas">
         <AppHeader />
         <main class="flex-1">
             <slot />

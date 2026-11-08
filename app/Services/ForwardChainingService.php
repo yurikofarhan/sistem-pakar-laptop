@@ -302,7 +302,9 @@ class ForwardChainingService
     public function generateRecommendations(DiagnosticSession $session): array
     {
         $inputFacts = $session->input_facts ?? [];
-        $specs = \App\Models\LaptopSpec::where('is_active', true)->get();
+        $specs = \App\Models\LaptopSpec::where('is_active', true)
+            ->where('verification_status', 'verified')
+            ->get();
 
         $budgetRange = $inputFacts['budget_range'] ?? null;
 
@@ -702,19 +704,30 @@ class ForwardChainingService
         $met = [];
         $unmet = [];
         $checked = [];
+        $evaluatedCount = 0;
 
         foreach ($requirements as $req) {
             $result = $this->checkRequirement($spec, $req);
+            $isEvaluated = $result['evaluated'] ?? true;
+            if ($isEvaluated) {
+                $evaluatedCount++;
+            }
             $checked[] = [
                 'key' => $req['key'],
                 'label' => $req['label'],
                 'required' => $req['required_label'] ?? (string) $req['required'],
                 'actual' => $result['actual_label'],
                 'passed' => $result['passed'],
+                'evaluated' => $isEvaluated,
                 'source' => $req['source'],
                 'source_label' => $req['source_label'],
                 'reason' => $result['reason'],
             ];
+            // Requirement yang tidak dapat dievaluasi tidak dihitung sebagai
+            // terpenuhi maupun gagal — dicatat sebagai keterbatasan.
+            if (! $isEvaluated) {
+                continue;
+            }
             if ($result['passed']) {
                 $met[] = $result['reason'];
             } else {
@@ -725,7 +738,18 @@ class ForwardChainingService
         // Aturan yang terpicu untuk fakta ini (dihitung sekali di caller).
         $fired = $firedRules;
 
-        $status = empty($unmet) ? 'sesuai' : 'alternatif';
+        // Status `sesuai` HANYA bila persyaratan tersedia, minimal satu
+        // persyaratan benar-benar dievaluasi, dan tidak ada yang gagal.
+        // Requirements kosong / tidak dapat dievaluasi TIDAK dianggap
+        // "semua terpenuhi".
+        if (empty($requirements) || $evaluatedCount === 0) {
+            $limitations[] = 'Tidak ada persyaratan yang dapat dievaluasi — status kandidat tidak dapat dipastikan dari data yang tersedia.';
+            $status = 'alternatif';
+        } elseif (! empty($unmet)) {
+            $status = 'alternatif';
+        } else {
+            $status = 'sesuai';
+        }
 
         $details = [
             'status' => $status,
@@ -753,7 +777,11 @@ class ForwardChainingService
     /**
      * Uji satu syarat terhadap satu laptop (boolean, tanpa skor).
      *
-     * @return array{passed: bool, reason: string, actual_label: string}
+     * `evaluated` menandai apakah syarat benar-benar dapat dievaluasi
+     * terhadap data yang tersedia (mis. requirement processor tanpa
+     * required_tier tidak dianggap terpenuhi).
+     *
+     * @return array{passed: bool, evaluated: bool, reason: string, actual_label: string}
      */
     public function checkRequirement($spec, array $req): array
     {
@@ -769,6 +797,9 @@ class ForwardChainingService
             if ($reqTier === null) {
                 return [
                     'passed' => true,
+                    // Requirement tanpa required_tier TIDAK benar-benar dievaluasi:
+                    // jangan dianggap memenuhi syarat.
+                    'evaluated' => false,
                     'actual_label' => (string) $actual,
                     'reason' => "Processor {$actual}: kebutuhan tidak dapat diklasifikasikan ({$reqLabel}), tidak dijadikan syarat gagal ({$sourceLabel})",
                 ];
@@ -776,6 +807,7 @@ class ForwardChainingService
             if ($actualTier === null) {
                 return [
                     'passed' => false,
+                    'evaluated' => true,
                     'actual_label' => (string) $actual,
                     'reason' => "Processor {$actual}: tidak dapat diklasifikasikan, belum memenuhi minimum {$reqLabel} ({$sourceLabel})",
                 ];
@@ -783,6 +815,7 @@ class ForwardChainingService
             if ($actualTier >= $reqTier) {
                 return [
                     'passed' => true,
+                    'evaluated' => true,
                     'actual_label' => (string) $actual,
                     'reason' => "Processor terpenuhi ({$actual}, minimum {$reqLabel} — {$sourceLabel})",
                 ];
@@ -790,6 +823,7 @@ class ForwardChainingService
 
             return [
                 'passed' => false,
+                'evaluated' => true,
                 'actual_label' => (string) $actual,
                 'reason' => "Processor {$actual} di bawah minimum {$reqLabel} ({$sourceLabel})",
             ];
@@ -809,6 +843,7 @@ class ForwardChainingService
             if ($passed) {
                 return [
                     'passed' => true,
+                    'evaluated' => true,
                     'actual_label' => $actualLabel,
                     'reason' => "{$label} terpenuhi ({$actualLabel}, minimum {$reqLabel} — {$sourceLabel})",
                 ];
@@ -816,6 +851,7 @@ class ForwardChainingService
 
             return [
                 'passed' => false,
+                'evaluated' => true,
                 'actual_label' => $actualLabel,
                 'reason' => "{$label} {$actualLabel} di bawah minimum {$reqLabel} ({$sourceLabel})",
             ];
@@ -831,6 +867,7 @@ class ForwardChainingService
             if ($actual === '' || $actualCategory === null) {
                 return [
                     'passed' => false,
+                    'evaluated' => true,
                     'actual_label' => 'tidak tercatat',
                     'reason' => "GPU {$actual} tidak dapat diklasifikasikan, belum dapat memenuhi {$reqLabel} ({$sourceLabel})",
                 ];
@@ -839,6 +876,7 @@ class ForwardChainingService
             if ($reqCategory === 'integrated' && $actualCategory === $reqCategory) {
                 return [
                     'passed' => true,
+                    'evaluated' => true,
                     'actual_label' => $actual,
                     'reason' => "GPU terpenuhi ({$actual}, kebutuhan {$reqLabel} — {$sourceLabel})",
                 ];
@@ -846,6 +884,7 @@ class ForwardChainingService
             if ($reqCategory === 'dedicated' && $actualCategory === 'dedicated') {
                 return [
                     'passed' => true,
+                    'evaluated' => true,
                     'actual_label' => $actual,
                     'reason' => "GPU dedicated terpenuhi ({$actual}, kebutuhan {$reqLabel} — {$sourceLabel})",
                 ];
@@ -853,6 +892,7 @@ class ForwardChainingService
 
             return [
                 'passed' => false,
+                'evaluated' => true,
                 'actual_label' => $actual,
                 'reason' => "GPU {$actual} belum memenuhi kebutuhan {$reqLabel} ({$sourceLabel})",
             ];
@@ -860,6 +900,7 @@ class ForwardChainingService
 
         return [
             'passed' => false,
+            'evaluated' => false,
             'actual_label' => '-',
             'reason' => "Syarat {$key} tidak dikenal",
         ];

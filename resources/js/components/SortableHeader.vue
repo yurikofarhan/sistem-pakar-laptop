@@ -1,20 +1,20 @@
 <template>
     <th
         scope="col"
-        class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+        class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider"
         :aria-sort="ariaSort"
     >
         <button
             type="button"
-            class="group inline-flex items-center gap-1 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="group inline-flex items-center gap-1 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
             @click="toggle"
         >
             <span>{{ label }}</span>
             <svg
                 class="w-3 h-3 shrink-0"
                 :class="isActive
-                    ? 'text-indigo-600 dark:text-indigo-400'
-                    : 'text-gray-300 dark:text-gray-600'"
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-muted dark:text-ink-soft'"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"

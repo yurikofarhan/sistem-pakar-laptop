@@ -1,23 +1,23 @@
 <template>
     <AppLayout>
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+            <div class="bg-surface rounded-xl shadow-sm overflow-hidden">
                 <!-- Header + progres -->
-                <div class="px-6 py-8 border-b border-gray-200 dark:border-gray-700">
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                <div class="px-6 py-8 border-b border-line">
+                    <h1 class="text-3xl font-bold text-ink mb-2">
                         Konsultasi Kebutuhan Laptop
                     </h1>
-                    <p class="text-gray-600 dark:text-gray-400">
+                    <p class="text-ink-soft">
                         Jawab pertanyaan tentang kebutuhan akademik Anda. Sistem akan menyimpulkan rekomendasi spesifikasi laptop menggunakan metode Forward Chaining.
                     </p>
 
                     <!-- Indikator progres: Langkah X dari 3 -->
                     <div class="mt-6">
                         <div class="flex items-center justify-between text-sm">
-                            <p class="font-medium text-indigo-600 dark:text-indigo-400" aria-live="polite">
+                            <p class="font-medium text-blue-600 dark:text-blue-400" aria-live="polite">
                                 Langkah {{ step }} dari {{ totalSteps }}
                             </p>
-                            <p class="text-gray-500 dark:text-gray-400">
+                            <p class="text-ink-soft">
                                 {{ steps[step - 1].title }}
                             </p>
                         </div>
@@ -27,8 +27,8 @@
                                 :key="s.title"
                                 class="flex-1 h-1.5 rounded-full transition-colors"
                                 :class="index < step
-                                    ? 'bg-indigo-600 dark:bg-indigo-400'
-                                    : 'bg-gray-200 dark:bg-gray-700'"
+                                    ? 'bg-blue-600 dark:bg-blue-400'
+                                    : 'bg-gray-200 dark:bg-[#334e68]'"
                                 :aria-current="index + 1 === step ? 'step' : undefined"
                             >
                                 <span class="sr-only">
@@ -42,10 +42,10 @@
                 <form @submit.prevent="submitForm" class="px-6 py-8 space-y-8">
                     <!-- Langkah 1: Kebutuhan utama -->
                     <section v-if="step === 1" aria-labelledby="step-1-title">
-                        <h2 id="step-1-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                        <h2 id="step-1-title" class="text-lg font-semibold text-ink mb-1">
                             Kebutuhan Utama
                         </h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        <p class="text-sm text-ink-soft mb-4">
                             Untuk keperluan utama apa Anda menggunakan laptop? Pilihan ini menentukan aturan kebutuhan yang dievaluasi.
                         </p>
                         <fieldset>
@@ -66,16 +66,16 @@
                     </section>
 
                     <section v-else-if="step === 2" aria-labelledby="step-2-title">
-                        <h2 id="step-2-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                        <h2 id="step-2-title" class="text-lg font-semibold text-ink mb-1">
                             Detail Kebutuhan
                         </h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
+                        <p class="text-sm text-ink-soft mb-6">
                             Beri tahu detail pemakaian Anda — informasi ini dipakai aturan untuk menyimpulkan spesifikasi yang direkomendasikan.
                         </p>
 
                         <div class="space-y-8">
                             <div>
-                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                <h3 class="text-sm font-medium text-ink mb-3">
                                     Aplikasi apa yang sering Anda gunakan?
                                 </h3>
                                 <SearchableMultiSelect
@@ -90,9 +90,9 @@
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                <h3 class="text-sm font-medium text-ink mb-3">
                                     Apakah ada kebutuhan tambahan?
-                                    <span class="font-normal text-gray-500 dark:text-gray-400">(opsional)</span>
+                                    <span class="font-normal text-ink-soft">(opsional)</span>
                                 </h3>
                                 <SearchableMultiSelect
                                     v-model="form.secondary_needs"
@@ -106,7 +106,7 @@
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                <h3 class="text-sm font-medium text-ink mb-3">
                                     Seberapa intens penggunaan laptop Anda?
                                 </h3>
                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -124,7 +124,7 @@
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                <h3 class="text-sm font-medium text-ink mb-3">
                                     Seberapa besar kebutuhan grafis Anda?
                                 </h3>
                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -142,7 +142,7 @@
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                <h3 class="text-sm font-medium text-ink mb-3">
                                     Seberapa tinggi kebutuhan multitasking Anda?
                                 </h3>
                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -163,10 +163,10 @@
 
                     <!-- Langkah 3: Anggaran + Preferensi + Ringkasan -->
                     <section v-else aria-labelledby="step-3-title">
-                        <h2 id="step-3-title" class="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+                        <h2 id="step-3-title" class="text-lg font-semibold text-ink mb-1">
                             Anggaran &amp; Preferensi
                         </h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        <p class="text-sm text-ink-soft mb-4">
                             Atur batas anggaran serta preferensi opsional Anda. Laptop di luar rentang anggaran akan dikeluarkan dari katalog. Rekomendasi spesifikasi tetap disimpulkan sistem berdasarkan kebutuhan Anda sebelumnya.
                         </p>
 
@@ -187,9 +187,9 @@
 
                         <div class="mt-8 space-y-8">
                             <div>
-                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                <h3 class="text-sm font-medium text-ink mb-3">
                                     Apakah Anda memiliki preferensi merek laptop?
-                                    <span class="font-normal text-gray-500 dark:text-gray-400">(opsional)</span>
+                                    <span class="font-normal text-ink-soft">(opsional)</span>
                                 </h3>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
@@ -206,9 +206,9 @@
                             </div>
 
                             <div>
-                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                                <h3 class="text-sm font-medium text-ink mb-3">
                                     Seberapa penting portabilitas untuk Anda?
-                                    <span class="font-normal text-gray-500 dark:text-gray-400">(opsional)</span>
+                                    <span class="font-normal text-ink-soft">(opsional)</span>
                                 </h3>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
@@ -226,26 +226,26 @@
                         </div>
 
                         <!-- Ringkasan jawaban -->
-                        <div class="mt-8 p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700">
-                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+                        <div class="mt-8 p-4 bg-canvas/60 dark:bg-[#1b3047] rounded-lg border border-line">
+                            <h3 class="text-sm font-semibold text-ink mb-3">
                                 Ringkasan Jawaban Anda
                             </h3>
                             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                                 <div v-for="item in summaryItems" :key="item.field" class="flex items-start justify-between gap-3">
                                     <div>
-                                        <dt class="text-gray-500 dark:text-gray-400">{{ item.title }}</dt>
+                                        <dt class="text-ink-soft">{{ item.title }}</dt>
                                         <dd
                                             class="font-medium"
                                             :class="item.value
-                                                ? 'text-gray-900 dark:text-white'
-                                                : 'text-gray-400 dark:text-gray-500 font-normal'"
+                                                ? 'text-ink'
+                                                : 'text-muted dark:text-ink-soft font-normal'"
                                         >
                                             {{ item.value || 'Belum dipilih' }}
                                         </dd>
                                     </div>
                                     <button
                                         type="button"
-                                        class="shrink-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 rounded"
+                                        class="shrink-0 text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
                                         @click="goToStep(item.step)"
                                     >
                                         Ubah
@@ -256,11 +256,11 @@
                     </section>
 
                     <!-- Navigasi -->
-                    <div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between pt-6 border-t border-line">
                         <inertia-link
                             v-if="step === 1"
                             :href="route('/')"
-                            class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                            class="text-sm text-ink-soft hover:text-ink dark:hover:text-white"
                         >
                             Batal
                         </inertia-link>

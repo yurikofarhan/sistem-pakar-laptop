@@ -4,16 +4,16 @@
             <div class="flex items-center mb-8">
                 <inertia-link
                     :href="route('admin.rules.index')"
-                    class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 mr-4"
+                    class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 mr-4"
                 >
                     ← Kembali
                 </inertia-link>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+                <h1 class="text-3xl font-bold text-ink">
                     Edit Aturan
                 </h1>
             </div>
 
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
+            <div class="bg-surface rounded-xl shadow-sm p-6">
                 <RuleForm
                     :initial-data="ruleData"
                     :operators="operators"

@@ -9,9 +9,9 @@
         <div class="absolute inset-0 bg-black/50" @click="close"></div>
         <div class="flex items-center justify-center min-h-screen p-4">
             <div
-                :class="['relative bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full p-6', widthClass]"
+                :class="['relative bg-surface rounded-2xl shadow-xl w-full p-6 border border-line', widthClass]"
             >
-                <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                <h3 class="text-lg font-semibold text-ink mb-2">
                     {{ title }}
                 </h3>
 

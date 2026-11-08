@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\SortsRequests;
+use App\Http\Resources\DiagnosticSessionResource;
+use App\Http\Resources\RecommendationResource;
 use App\Models\DiagnosticSession;
 use App\Models\Recommendation;
 use App\Services\ForwardChainingService;
@@ -17,6 +19,12 @@ class DiagnosticSessionController extends Controller
 
     /** Kolom yang boleh diurutkan di halaman riwayat (whitelist). */
     private const INDEX_SORTABLE = ['created_at'];
+
+    /** Kolom yang boleh diurutkan di API list (whitelist). */
+    private const API_SORTABLE = ['created_at', 'status'];
+
+    /** Nilai per_page yang diizinkan di API. */
+    private const API_PER_PAGE_ALLOWED = [10, 25, 50];
 
     /** Key input_facts yang EKSKLUSIF mendukung multiple select (array). */
     private const MULTI_SELECT_ALLOWED = ['application', 'secondary_needs'];
@@ -140,6 +148,76 @@ class DiagnosticSessionController extends Controller
     }
 
     /**
+     * Display a listing of diagnostic sessions (API, paginated).
+     *
+     * Hanya sesi milik user yang sedang login yang dikembalikan.
+     * Query parameter didukung:
+     *   - search    : cari value 'usage' di input_facts (fakta kebutuhan)
+     *   - status    : filter status sesi (contoh: completed, pending)
+     *   - sort      : whitelist kolom; '-created_at' = descending
+     *   - per_page  : default 10, maksimum 50 (whitelist)
+     *   - page      : halaman pagination
+     *
+     * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
+     */
+    public function indexApi(Request $request)
+    {
+        // Validasi parameter query (status & per_page).
+        $validated = $request->validate([
+            'status' => ['nullable', 'string', 'max:50', 'in:pending,completed'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'search' => ['nullable', 'string', 'max:255'],
+            'sort' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $query = DiagnosticSession::query()
+            ->where('user_id', $request->user()->id);
+
+        // Pencarian pada fakta keperluan penggunaan (usage) di input_facts.
+        if ($request->filled('search')) {
+            $search = mb_strtolower(trim($request->search));
+            $query->whereRaw('lower(input_facts->>?) like ?', ['usage', "%{$search}%"]);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $validated['status']);
+        }
+
+        [$sortColumn, $sortDirection] = $this->resolveSort($request, self::API_SORTABLE, 'created_at', 'desc');
+        $query->orderBy($sortColumn, $sortDirection)
+            ->orderBy('id', 'desc'); // tiebreaker deterministik
+
+        $perPage = in_array((int) $request->query('per_page', 10), self::API_PER_PAGE_ALLOWED, true)
+            ? (int) $request->query('per_page', 10)
+            : 10;
+
+        // Eager loading: rekomendasi seluruhnya (nanti ambil rank 1) + laptopSpec.
+        // Tidak memuat relasi 'user' — data pemilik tidak dikirim ke client.
+        $paginated = $query
+            ->select([
+                'id',
+                'user_id',
+                'status',
+                'input_facts',
+                'inference_result',
+                'score',
+                'created_at',
+                'updated_at',
+            ])
+            ->with([
+                'recommendations' => fn ($q) => $q
+                    ->select(['id', 'diagnostic_session_id', 'laptop_spec_id', 'rank', 'match_reason', 'match_details'])
+                    ->orderBy('rank'),
+                'recommendations.laptopSpec' => fn ($q) => $q->select(['id', 'brand', 'model', 'price']),
+            ])
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return DiagnosticSessionResource::collection($paginated);
+    }
+
+    /**
      * Store a newly created diagnostic session (API).
      */
     public function storeApi(Request $request, ForwardChainingService $service): JsonResponse
@@ -166,12 +244,15 @@ class DiagnosticSessionController extends Controller
 
             DB::commit();
 
+            // Load relasi SEBELUM serialisasi agar data lengkap di response.
+            $session->load('recommendations.laptopSpec');
+
             return response()->json([
                 'success' => true,
                 'message' => 'Diagnosis completed successfully',
                 'data' => [
-                    'session' => $session->load('recommendations.laptopSpec'),
-                    'recommendations_count' => count($candidates),
+                    'session' => new DiagnosticSessionResource($session),
+                    'recommendations_count' => $session->recommendations->count(),
                 ],
             ]);
         } catch (\Throwable $e) {
@@ -276,7 +357,9 @@ class DiagnosticSessionController extends Controller
      */
     public function showApi(string $id): JsonResponse
     {
-        $session = DiagnosticSession::with(['user', 'recommendations.laptopSpec'])->findOrFail($id);
+        $session = DiagnosticSession::with([
+            'recommendations.laptopSpec',
+        ])->findOrFail($id);
 
         // Otorisasi lewat DiagnosticSessionPolicy::view (hanya pemilik sesi),
         // sama dengan alur web show(). Non-pemilik -> 403.
@@ -284,7 +367,7 @@ class DiagnosticSessionController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $session,
+            'data' => new DiagnosticSessionResource($session),
         ]);
     }
 }

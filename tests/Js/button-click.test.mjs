@@ -71,7 +71,7 @@ test('Show.vue: sidebar menu hasil diagnosis terpasang', () => {
         /<nav\s+aria-label="Navigasi hasil diagnosis"\s+class="[^"]*sticky top-0 z-10[^"]*lg:self-start/,
         'Nav sidebar harus sticky, ber-z-index, dan self-start di desktop'
     );
-    assert.match(source, /bg-white dark:bg-gray-800 rounded-xl shadow-sm/, 'Sidebar butuh latar solid saat posisi sticky');
+    assert.match(source, /bg-surface rounded-xl shadow-sm/, 'Sidebar butuh latar solid saat posisi sticky');
 
     // Bandingkan tidak boleh berpindah menu otomatis ("Lihat Perbandingan" eksplisit).
     const toggleBody = source.slice(

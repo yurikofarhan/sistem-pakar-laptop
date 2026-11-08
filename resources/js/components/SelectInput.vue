@@ -52,7 +52,7 @@ const emit = defineEmits<{
 }>();
 
 const baseClass =
-    'block w-full px-3 py-2 text-sm rounded-md border shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-900 border-gray-300 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:focus:ring-indigo-500';
+    'block w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-surface text-ink shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary';
 
 const errorClass = 'border-red-500 focus:ring-red-500 focus:border-red-500 dark:border-red-500';
 

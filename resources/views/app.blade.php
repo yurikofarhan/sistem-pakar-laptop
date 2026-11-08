@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inertia + Vue 3 + Laravel</title>
+    <title>Sistem Pakar Pemilihan Spesifikasi Laptop</title>
     <script>
         /*
          * Anti-FOUC tema: berjalan sebelum CSS/apan pun dirender.

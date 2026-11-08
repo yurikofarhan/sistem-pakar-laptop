@@ -3,10 +3,10 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="flex items-center justify-between mb-8">
                 <div>
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+                    <h1 class="text-3xl font-bold text-ink">
                         Riwayat Diagnosis
                     </h1>
-                    <p class="text-gray-600 dark:text-gray-400 mt-1">
+                    <p class="text-ink-soft mt-1">
                         {{ sessions.total }} sesi diagnosis dari seluruh pengguna.
                     </p>
                 </div>
@@ -41,35 +41,35 @@
             <Card v-if="sessions.data.length > 0" :padded="false">
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[760px]">
-                        <thead class="bg-gray-50 dark:bg-gray-900/50">
+                        <thead class="bg-canvas/60 dark:bg-[#1b3047]">
                             <tr>
                                 <SortableHeader label="Waktu" column="created_at" :sort="sort" @sort-change="onSortChange" />
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pengguna</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Kebutuhan</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rekomendasi</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Pengguna</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Kebutuhan</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Rekomendasi</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-ink-soft uppercase tracking-wider">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            <tr v-for="session in sessions.data" :key="session.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                        <tbody class="divide-y divide-line">
+                            <tr v-for="session in sessions.data" :key="session.id" class="hover:bg-canvas/60 dark:hover:bg-[#2c455f] transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-ink-soft">
                                     {{ formatDate(session.created_at) }}
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-white">
+                                    <div class="text-sm font-medium text-ink">
                                         {{ session.user?.name ?? '—' }}
                                     </div>
-                                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                                    <div class="text-xs text-ink-soft">
                                         {{ session.user?.email ?? '' }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400 max-w-[12rem] truncate" :title="usageOf(session)">
+                                    <div class="text-sm text-ink-soft max-w-[12rem] truncate" :title="usageOf(session)">
                                         {{ usageOf(session) }}
                                     </div>
                                 </td>
-                                <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                <td class="px-6 py-4 text-sm text-ink-soft whitespace-nowrap">
                                     {{ session.recommendations_count }}
                                 </td>
                                 <td class="px-6 py-4">
@@ -80,7 +80,7 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                     <inertia-link
                                         :href="route('admin.sessions.show', session.id)"
-                                        class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300"
+                                        class="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
                                     >
                                         Detail
                                     </inertia-link>
@@ -91,7 +91,7 @@
                 </div>
 
                 <!-- Pagination -->
-                <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                <div class="px-6 py-4 border-t border-line">
                     <Pagination :links="sessions.links" :meta="paginationMeta" />
                 </div>
             </Card>

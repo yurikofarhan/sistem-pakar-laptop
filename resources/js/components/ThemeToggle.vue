@@ -1,6 +1,6 @@
 <template>
     <div
-        class="inline-flex items-center gap-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-1"
+        class="inline-flex items-center gap-1 rounded-xl border border-line bg-surface p-1"
         role="group"
         aria-label="Pilih tema tampilan"
     >
@@ -69,10 +69,10 @@ const { theme, setTheme } = useTheme();
 
 const buttonClass = (value: ThemePreference): string => {
     const base =
-        'inline-flex items-center justify-center rounded-md p-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500';
-    const active = 'bg-indigo-600 text-white';
+        'inline-flex items-center justify-center rounded-lg p-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary';
+    const active = 'bg-primary text-white';
     const inactive =
-        'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white';
+        'text-ink-soft hover:bg-canvas hover:text-ink dark:hover:bg-[#334e68]';
 
     return `${base} ${theme.value === value ? active : inactive}`;
 };

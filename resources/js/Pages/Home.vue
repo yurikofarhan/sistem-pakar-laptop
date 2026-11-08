@@ -1,81 +1,169 @@
 <template>
     <AppLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="text-center">
-                <h1 class="text-4xl font-extrabold text-gray-900 dark:text-white mb-4">
-                    Sistem Pakar Pemilihan Laptop
-                </h1>
-                <p class="text-lg text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
-                    Aplikasi ini membantu mahasiswa memilih laptop yang tepat berdasarkan kebutuhan akademik dan penggunaan pribadi.
+        <!-- Hero -->
+        <section class="relative overflow-hidden">
+            <div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"></div>
+
+            <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
+                <div>
+                    <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-ink-soft">
+                        <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
+                        Forward Chaining · Sistem Pakar
+                    </span>
+
+                    <h1 class="mt-5 text-4xl font-extrabold leading-tight tracking-tight text-ink sm:text-5xl">
+                        Pilih Spesifikasi Laptop untuk
+                        <span class="text-primary">Kebutuhan Mahasiswa</span>
+                    </h1>
+
+                    <p class="mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
+                        Jawab pertanyaan singkat tentang kebutuhan akademik dan penggunaan Anda.
+                        Sistem menyimpulkan spesifikasi laptop yang paling sesuai secara transparan
+                        menggunakan metode Forward Chaining.
+                    </p>
+
+                    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+                        <Link
+                            :href="route('diagnostic-sessions.create')"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover"
+                        >
+                            Mulai Konsultasi
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </Link>
+                        <Link
+                            :href="user ? route('diagnostic-sessions.index') : route('login')"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:hover:bg-[#334e68]"
+                        >
+                            Lihat Riwayat
+                        </Link>
+                    </div>
+
+                    <dl class="mt-10 grid max-w-md grid-cols-3 gap-4">
+                        <div v-for="item in highlights" :key="item.label">
+                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ item.label }}</dt>
+                            <dd class="mt-1 text-sm font-semibold text-ink">{{ item.value }}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Ilustrasi -->
+                <div class="relative">
+                    <div class="card-surface rounded-3xl p-6 shadow-xl shadow-primary/5 sm:p-8">
+                        <div class="rounded-2xl bg-canvas p-4 dark:bg-[#334e68]">
+                            <svg viewBox="0 0 560 360" class="h-auto w-full" role="img" aria-label="Ilustrasi laptop dengan dashboard rekomendasi">
+                                <rect x="70" y="40" width="420" height="250" rx="16" fill="#102A43" />
+                                <rect x="86" y="56" width="388" height="218" rx="10" fill="#F0F4F8" />
+                                <rect x="86" y="56" width="388" height="34" rx="10" fill="#D9E2EC" />
+                                <circle cx="106" cy="73" r="5" fill="#EF4444" />
+                                <circle cx="122" cy="73" r="5" fill="#F59E0B" />
+                                <circle cx="138" cy="73" r="5" fill="#22C55E" />
+                                <rect x="104" y="108" width="120" height="10" rx="5" fill="#829AB1" />
+                                <rect x="104" y="128" width="86" height="8" rx="4" fill="#BCCCDC" />
+                                <rect x="104" y="156" width="160" height="96" rx="10" fill="#FFFFFF" stroke="#BCCCDC" />
+                                <rect x="120" y="174" width="76" height="8" rx="4" fill="#2563EB" />
+                                <rect x="120" y="192" width="126" height="7" rx="3.5" fill="#BCCCDC" />
+                                <rect x="120" y="208" width="104" height="7" rx="3.5" fill="#BCCCDC" />
+                                <rect x="120" y="228" width="64" height="12" rx="6" fill="#DBEAFE" />
+                                <rect x="284" y="108" width="174" height="144" rx="10" fill="#FFFFFF" stroke="#BCCCDC" />
+                                <rect x="300" y="126" width="92" height="9" rx="4.5" fill="#102A43" />
+                                <rect x="300" y="146" width="140" height="7" rx="3.5" fill="#BCCCDC" />
+                                <rect x="300" y="162" width="120" height="7" rx="3.5" fill="#BCCCDC" />
+                                <rect x="300" y="186" width="142" height="48" rx="8" fill="#F0F4F8" />
+                                <rect x="312" y="200" width="60" height="8" rx="4" fill="#486581" />
+                                <rect x="312" y="216" width="94" height="7" rx="3.5" fill="#829AB1" />
+                                <rect x="238" y="290" width="84" height="10" rx="5" fill="#102A43" />
+                                <rect x="60" y="300" width="440" height="14" rx="7" fill="#243B53" />
+                            </svg>
+                        </div>
+
+                        <div class="mt-4 flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                </span>
+                                <div>
+                                    <p class="text-sm font-semibold text-ink">Rekomendasi siap</p>
+                                    <p class="text-xs text-ink-soft">Berdasarkan kebutuhan Anda</p>
+                                </div>
+                            </div>
+                            <span class="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">Sesuai</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fitur -->
+        <section class="border-t border-line bg-surface">
+            <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+                <div class="mx-auto max-w-2xl text-center">
+                    <h2 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Kenapa memakai sistem ini?</h2>
+                    <p class="mt-3 text-ink-soft">Rekomendasi spesifikasi yang jelas, cepat, dan bisa dipertanggungjawabkan.</p>
+                </div>
+
+                <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <article v-for="feature in features" :key="feature.title" class="card-surface rounded-2xl p-6 shadow-sm">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path v-for="(d, index) in feature.icon" :key="index" :d="d" />
+                            </svg>
+                        </span>
+                        <h3 class="mt-4 text-base font-semibold text-ink">{{ feature.title }}</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-ink-soft">{{ feature.description }}</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+            <div class="overflow-hidden rounded-3xl bg-navy px-6 py-12 text-center sm:px-12">
+                <h2 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Siap menemukan laptop yang tepat?</h2>
+                <p class="mx-auto mt-3 max-w-xl text-sm text-white/70 sm:text-base">
+                    Mulai konsultasi sekarang. Tidak perlu membuat akun untuk mencoba.
                 </p>
-                <div class="flex flex-col sm:flex-row justify-center gap-4">
-                    <inertia-link
-                        :href="route('diagnostic-sessions.create')"
-                        class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
-                    >
-                        Mulai Konsultasi
-                    </inertia-link>
-                    <inertia-link
-                        :href="route('diagnostic-sessions.index')"
-                        class="px-6 py-3 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 font-medium rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
-                    >
-                        Lihat Riwayat
-                    </inertia-link>
-                </div>
+                <Link
+                    :href="route('diagnostic-sessions.create')"
+                    class="mt-6 inline-flex items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-navy transition-colors hover:bg-[#F0F4F8]"
+                >
+                    Mulai Konsultasi
+                </Link>
             </div>
-
-            <div class="mt-16 grid gap-8 md:grid-cols-3">
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-                    <div class="w-12 h-12 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                        Proses Cepat
-                    </h3>
-                    <p class="text-gray-600 dark:text-gray-400">
-                        Hanya perlu beberapa menit untuk mendapatkan rekomendasi laptop yang sesuai dengan kebutuhan Anda.
-                    </p>
-                </div>
-
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-                    <div class="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                        Rekomendasi Akurat
-                    </h3>
-                    <p class="text-gray-600 dark:text-gray-400">
-                        Sistem pakar menggunakan aturan logika untuk merekomendasikan laptop terbaik berdasarkan spesifikasi dan kebutuhan Anda.
-                    </p>
-                </div>
-
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-                    <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                        Spesifikasi Lengkap
-                    </h3>
-                    <p class="text-gray-600 dark:text-gray-400">
-                        Detail spesifikasi laptop mencakup processor, RAM, penyimpanan, graphics, berat, dan kapasitas baterai.
-                    </p>
-                </div>
-            </div>
-        </div>
+        </section>
     </AppLayout>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
-defineProps<{
-    title?: string;
-}>();
+const page = usePage();
+const user = computed(() => page.props.auth?.user ?? null);
+
+const highlights = [
+    { label: 'Metode', value: 'Forward Chaining' },
+    { label: 'Output', value: 'Spesifikasi + Katalog' },
+    { label: 'Transparan', value: 'Alasan kecocokan' },
+];
+
+const features = [
+    {
+        title: 'Proses Cepat',
+        description: 'Tiga langkah konsultasi singkat. Sistem langsung menyimpulkan kebutuhan spesifikasi Anda.',
+        icon: ['M13 2 3 14h7l-1 8 10-12h-7l1-8Z'],
+    },
+    {
+        title: 'Rekomendasi Akurat',
+        description: 'Aturan inferensi mengevaluasi processor, RAM, penyimpanan, dan GPU terhadap kebutuhan nyata.',
+        icon: ['M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z', 'M9 12l2 2 4-4'],
+    },
+    {
+        title: 'Spesifikasi Lengkap',
+        description: 'Lihat processor, RAM, storage, graphics, layar, baterai, harga, dan alternatif laptop.',
+        icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'],
+    },
+];
 </script>

@@ -2,12 +2,12 @@
     <AppLayout>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <!-- Header halaman -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden mb-6">
+            <div class="bg-surface rounded-xl shadow-sm overflow-hidden mb-6">
                 <div class="px-6 py-8">
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                    <h1 class="text-3xl font-bold text-ink mb-2">
                         Hasil Diagnosa
                     </h1>
-                    <p class="text-gray-600 dark:text-gray-400">
+                    <p class="text-ink-soft">
                         Diagnosa selesai. Berikut spesifikasi laptop yang direkomendasikan
                         sistem serta contoh laptop yang sesuai anggaran Anda.
                     </p>
@@ -19,7 +19,11 @@
                             ? 'text-green-700 dark:text-green-300'
                             : 'text-amber-700 dark:text-amber-300'"
                     >
-                        <template v-if="fullMatchRecs.length > 0">
+                        <template v-if="cannotEvaluate">
+                            Persyaratan spesifikasi belum cukup untuk dievaluasi —
+                            {{ recommendations.length }} kandidat dalam anggaran ditampilkan sebagai alternatif tanpa klaim pemenuhan.
+                        </template>
+                        <template v-else-if="fullMatchRecs.length > 0">
                             {{ fullMatchRecs.length }} laptop memenuhi seluruh persyaratan
                             <template v-if="alternativeRecs.length > 0">
                                 dan {{ alternativeRecs.length }} lainnya merupakan alternatif.
@@ -48,13 +52,13 @@
                  jadi offset top-0 di mobile & top-4 di desktop sudah cukup. -->
                 <nav
                     aria-label="Navigasi hasil diagnosis"
-                    class="sticky top-0 z-10 mb-6 lg:top-4 lg:mb-0 lg:self-start bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden"
+                    class="sticky top-0 z-10 mb-6 lg:top-4 lg:mb-0 lg:self-start bg-surface rounded-xl shadow-sm overflow-hidden"
                 >
                     <div
                         role="tablist"
                         aria-label="Bagian halaman hasil diagnosis"
                         aria-orientation="vertical"
-                        class="flex overflow-x-auto border-b border-gray-200 dark:border-gray-700 lg:flex-col lg:border-b-0"
+                        class="flex overflow-x-auto border-b border-line lg:flex-col lg:border-b-0"
                         @keydown="onTabKeydown"
                     >
                         <button
@@ -67,10 +71,10 @@
                             :aria-selected="activeTab === tab.key"
                             :aria-controls="`panel-${tab.key}`"
                             :tabindex="activeTab === tab.key ? 0 : -1"
-                            class="shrink-0 lg:w-full whitespace-nowrap flex items-center gap-2 px-4 py-3 border-b-2 lg:border-b-0 lg:border-l-4 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500"
+                            class="shrink-0 lg:w-full whitespace-nowrap flex items-center gap-2 px-4 py-3 border-b-2 lg:border-b-0 lg:border-l-4 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
                             :class="activeTab === tab.key
-                                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-900/30 dark:text-indigo-300'
-                                : 'border-transparent text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-gray-700 dark:hover:text-gray-300'"
+                                ? 'border-blue-600 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-300'
+                                : 'border-transparent text-ink-soft hover:bg-canvas/60 dark:hover:bg-[#2c455f] hover:text-ink dark:hover:text-gray-300'"
                             @click="activateTab(tab.key)"
                         >
                             <!-- Ikon menu -->
@@ -113,64 +117,64 @@
                     role="tabpanel"
                     aria-labelledby="tab-ringkasan"
                     tabindex="-1"
-                    class="bg-white dark:bg-gray-800 rounded-xl shadow-sm focus:outline-none"
+                    class="bg-surface rounded-xl shadow-sm focus:outline-none"
                 >
-                    <div class="px-6 py-6 border-b border-gray-200 dark:border-gray-700">
-                        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                    <div class="px-6 py-6 border-b border-line">
+                        <h2 class="text-lg font-semibold text-ink mb-4">
                             Ringkasan Kebutuhan Anda
                         </h2>
                         <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
                             <div v-if="formatFactValue('brand')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Merek</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Merek</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('brand') }}
                                 </p>
                             </div>
                             <div v-if="formatFactValue('processor')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Processor</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Processor</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('processor') }}
                                 </p>
                             </div>
                             <div v-if="formatFactValue('ram_gb')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">RAM</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">RAM</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('ram_gb') }} GB
                                 </p>
                             </div>
                             <div v-if="formatFactValue('storage_gb')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Penyimpanan</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Penyimpanan</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('storage_gb') }} GB
                                 </p>
                             </div>
                             <div v-if="formatFactValue('usage')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Kebutuhan Utama</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Kebutuhan Utama</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('usage') }}
                                 </p>
                             </div>
                             <div v-if="formatFactValue('application')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Aplikasi</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Aplikasi</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('application') }}
                                 </p>
                             </div>
                             <div v-if="formatFactValue('secondary_needs')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Kebutuhan Tambahan</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Kebutuhan Tambahan</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('secondary_needs') }}
                                 </p>
                             </div>
                             <div v-if="formatFactValue('budget_range')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Anggaran</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Anggaran</p>
+                                <p class="font-medium text-ink">
                                     {{ formatBudget(formatFactValue('budget_range')) }}
                                 </p>
                             </div>
                             <div v-if="formatFactValue('portability')">
-                                <p class="text-sm text-gray-500 dark:text-gray-400">Portabilitas</p>
-                                <p class="font-medium text-gray-900 dark:text-white">
+                                <p class="text-sm text-ink-soft">Portabilitas</p>
+                                <p class="font-medium text-ink">
                                     {{ formatFactValue('portability') }}
                                 </p>
                             </div>
@@ -178,14 +182,14 @@
                     </div>
 
                     <!-- ===== Spesifikasi Rekomendasi (output utama Forward Chaining) ===== -->
-                    <div class="px-6 py-6 border-b border-gray-200 dark:border-gray-700">
+                    <div class="px-6 py-6 border-b border-line">
                         <div class="flex items-center justify-between gap-3 mb-3">
-                            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                            <h2 class="text-lg font-semibold text-ink">
                                 Spesifikasi Rekomendasi
                             </h2>
                             <StatusBadge variant="info">Hasil Inferensi</StatusBadge>
                         </div>
-                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        <p class="text-sm text-ink-soft mb-4">
                             Spesifikasi berikut disimpulkan dari evaluasi aturan
                             Forward Chaining atas kebutuhan yang Anda pilih — bukan
                             rekomendasi di luar pertimbangan sistem.
@@ -196,12 +200,12 @@
                                 <div
                                     v-for="spec in recommendedSpecs"
                                     :key="spec.key"
-                                    class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700"
+                                    class="bg-canvas/60 dark:bg-[#1b3047] rounded-lg p-4 border border-line"
                                 >
-                                    <dt class="text-sm text-gray-500 dark:text-gray-400 mb-1">
+                                    <dt class="text-sm text-ink-soft mb-1">
                                         {{ spec.label }}
                                     </dt>
-                                    <dd class="text-base font-semibold text-gray-900 dark:text-white">
+                                    <dd class="text-base font-semibold text-ink">
                                         {{ spec.value }}
                                     </dd>
                                 </div>
@@ -221,13 +225,18 @@
                         </div>
                     </div>
 
-                    <div class="px-6 py-6 border-b border-gray-200 dark:border-gray-700">
-                        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">
+                    <div class="px-6 py-6 border-b border-line">
+                        <h2 class="text-lg font-semibold text-ink mb-3">
                             Status Evaluasi Aturan
                         </h2>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                        <p class="text-sm text-ink-soft">
                             <template v-if="recommendations.length === 0">
                                 Tidak ada laptop yang lolos batas anggaran yang Anda pilih.
+                            </template>
+                            <template v-else-if="cannotEvaluate">
+                                Spesifikasi belum dapat disimpulkan, sehingga persyaratan spesifikasi belum cukup
+                                untuk menilai kandidat. Seluruh {{ recommendations.length }} kandidat ditandai alternatif
+                                dan tidak diklaim memenuhi seluruh persyaratan.
                             </template>
                             <template v-else-if="fullMatchRecs.length > 0">
                                 {{ fullMatchRecs.length }} kandidat memenuhi seluruh persyaratan yang dievaluasi,
@@ -252,10 +261,10 @@
                     </div>
 
                     <div v-if="knowledgeLimitations.length > 0" class="px-6 py-6">
-                        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">
+                        <h2 class="text-lg font-semibold text-ink mb-3">
                             Keterbatasan Basis Pengetahuan
                         </h2>
-                        <ul class="list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                        <ul class="list-disc list-inside text-sm text-ink-soft space-y-1">
                             <li v-for="(item, idx) in knowledgeLimitations" :key="idx">
                                 {{ item }}
                             </li>
@@ -274,14 +283,14 @@
                     class="focus:outline-none"
                 >
                     <!-- Empty state: tidak ada laptop lolos batas anggaran -->
-                    <div v-if="recommendations.length === 0" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm">
+                    <div v-if="recommendations.length === 0" class="bg-surface rounded-xl shadow-sm">
                         <EmptyState
                             title="Tidak Ada Laptop dalam Anggaran Anda"
                             description="Tidak ada laptop yang lolos batas anggaran yang dipilih. Coba ubah preferensi atau anggaran Anda."
                         >
                             <template #icon>
-                                <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="w-16 h-16 bg-canvas dark:bg-[#334e68] rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <svg class="w-8 h-8 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                     </svg>
                                 </div>
@@ -300,15 +309,22 @@
                         class="mb-6 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl"
                     >
                         <p class="text-sm text-amber-800 dark:text-amber-200">
-                            <span class="font-semibold">Tidak ada laptop yang memenuhi seluruh persyaratan Anda.</span>
-                            Rekomendasi di bawah merupakan alternatif dengan kompromi pada spesifikasi tertentu —
-                            persyaratan yang belum terpenuhi dicantumkan pada tiap kandidat.
+                            <template v-if="cannotEvaluate">
+                                <span class="font-semibold">Spesifikasi belum dapat disimpulkan dari kebutuhan ini.</span>
+                                Persyaratan spesifikasi belum cukup untuk menilai kandidat, sehingga kandidat
+                                ditampilkan sebagai alternatif tanpa klaim pemenuhan.
+                            </template>
+                            <template v-else>
+                                <span class="font-semibold">Tidak ada laptop yang memenuhi seluruh persyaratan Anda.</span>
+                                Rekomendasi di bawah merupakan alternatif dengan kompromi pada spesifikasi tertentu —
+                                persyaratan yang belum terpenuhi dicantumkan pada tiap kandidat.
+                            </template>
                         </p>
                     </div>
 
                     <!-- Keterangan: katalog = contoh laptop pendukung, bukan output utama -->
-                    <div class="mb-6 p-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-xl">
-                        <p class="text-sm text-indigo-800 dark:text-indigo-200">
+                    <div class="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
+                        <p class="text-sm text-blue-800 dark:text-blue-200">
                             <span class="font-semibold">Contoh Laptop yang Sesuai.</span>
                             Daftar ini adalah katalog pendukung — contoh laptop yang sesuai
                             spesifikasi hasil inferensi pada menu Ringkasan, bukan hasil
@@ -320,20 +336,20 @@
                     <template v-for="group in groups" :key="group.key">
                         <section
                             v-if="group.recs.length > 0"
-                            class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden mb-6"
+                            class="bg-surface rounded-xl shadow-sm overflow-hidden mb-6"
                             :aria-labelledby="`group-${group.key}`"
                         >
-                            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center gap-3">
+                            <div class="px-6 py-4 border-b border-line flex items-center gap-3">
                                 <h2
                                     :id="`group-${group.key}`"
-                                    class="text-xl font-semibold text-gray-900 dark:text-white"
+                                    class="text-xl font-semibold text-ink"
                                 >
                                     {{ group.title }}
                                 </h2>
                                 <StatusBadge :variant="group.key === 'sesuai' ? 'success' : 'warning'">
                                     {{ group.recs.length }} laptop
                                 </StatusBadge>
-                                <span class="text-sm text-gray-500 dark:text-gray-400 hidden sm:inline">
+                                <span class="text-sm text-ink-soft hidden sm:inline">
                                     {{ group.description }}
                                 </span>
                             </div>
@@ -342,23 +358,23 @@
                                 <div
                                     v-for="(recommendation, index) in group.recs"
                                     :key="recommendation.id"
-                                    class="p-5 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700"
+                                    class="p-5 bg-canvas/60 dark:bg-[#1b3047] rounded-lg border border-line"
                                 >
                                     <!-- Kop kandidat -->
                                     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
                                         <div class="flex items-center">
-                                            <span class="flex items-center justify-center w-10 h-10 bg-indigo-100 dark:bg-indigo-900 rounded-full text-indigo-700 dark:text-indigo-300 font-bold text-lg mr-4">
+                                            <span class="flex items-center justify-center w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full text-blue-700 dark:text-blue-300 font-bold text-lg mr-4">
                                                 {{ index + 1 }}
                                             </span>
                                             <div>
-                                                <h3 v-if="recommendation.laptopSpec" class="text-lg font-semibold text-gray-900 dark:text-white">
+                                                <h3 v-if="recommendation.laptopSpec" class="text-lg font-semibold text-ink">
                                                     {{ recommendation.laptopSpec.model }}
-                                                    <span v-if="recommendation.laptopSpec.brand" class="text-gray-500 dark:text-gray-400">({{ recommendation.laptopSpec.brand }})</span>
+                                                    <span v-if="recommendation.laptopSpec.brand" class="text-ink-soft">({{ recommendation.laptopSpec.brand }})</span>
                                                 </h3>
                                                 <h3 v-else class="text-lg font-semibold text-red-600 dark:text-red-400">
                                                     Data laptop tidak tersedia (ID: {{ recommendation.laptop_spec_id }})
                                                 </h3>
-                                                <p v-if="recommendation.laptopSpec?.price" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">
+                                                <p v-if="recommendation.laptopSpec?.price" class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
                                                     {{ formatRupiah(recommendation.laptopSpec.price) }}
                                                 </p>
                                                 <p v-else class="text-sm font-medium text-red-600 dark:text-red-400 mt-1">
@@ -372,11 +388,11 @@
                                             </StatusBadge>
                                             <!-- Perbandingan (maksimal 3 kandidat) -->
                                             <label
-                                                class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 select-none cursor-pointer"
+                                                class="flex items-center gap-2 text-sm text-ink-soft select-none cursor-pointer"
                                             >
                                                 <input
                                                     type="checkbox"
-                                                    class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700"
+                                                    class="h-4 w-4 rounded border-line text-blue-600 focus:ring-blue-500 dark:border-[#334e68] dark:bg-[#334e68]"
                                                     :checked="compareIds.includes(recommendation.id)"
                                                     :disabled="!compareIds.includes(recommendation.id) && compareIds.length >= maxCompare"
                                                     @change="toggleCompare(recommendation.id)"
@@ -397,38 +413,38 @@
                                     <!-- Spesifikasi -->
                                     <div v-if="recommendation.laptopSpec" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                                         <div>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Processor</p>
-                                            <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                            <p class="text-xs text-ink-soft mb-1">Processor</p>
+                                            <p class="text-sm font-medium text-ink">
                                                 {{ recommendation.laptopSpec.processor || 'Tidak tersedia' }}
                                             </p>
                                         </div>
                                         <div>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">RAM</p>
-                                            <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                            <p class="text-xs text-ink-soft mb-1">RAM</p>
+                                            <p class="text-sm font-medium text-ink">
                                                 {{ recommendation.laptopSpec.ram_gb != null ? `${recommendation.laptopSpec.ram_gb} GB` : 'Tidak tersedia' }}
                                             </p>
                                         </div>
                                         <div>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Penyimpanan</p>
-                                            <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                            <p class="text-xs text-ink-soft mb-1">Penyimpanan</p>
+                                            <p class="text-sm font-medium text-ink">
                                                 {{ recommendation.laptopSpec.storage_gb != null ? `${recommendation.laptopSpec.storage_gb} GB SSD` : 'Tidak tersedia' }}
                                             </p>
                                         </div>
                                         <div>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Berat</p>
-                                            <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                            <p class="text-xs text-ink-soft mb-1">Berat</p>
+                                            <p class="text-sm font-medium text-ink">
                                                 {{ recommendation.laptopSpec.weight_kg != null ? `${recommendation.laptopSpec.weight_kg} kg` : 'Tidak tersedia' }}
                                             </p>
                                         </div>
                                         <div v-if="recommendation.laptopSpec.graphics">
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Graphics</p>
-                                            <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                            <p class="text-xs text-ink-soft mb-1">Graphics</p>
+                                            <p class="text-sm font-medium text-ink">
                                                 {{ recommendation.laptopSpec.graphics }}
                                             </p>
                                         </div>
                                         <div v-if="recommendation.laptopSpec.battery_wh != null">
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Baterai</p>
-                                            <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                            <p class="text-xs text-ink-soft mb-1">Baterai</p>
+                                            <p class="text-sm font-medium text-ink">
                                                 {{ recommendation.laptopSpec.battery_wh }} Wh
                                             </p>
                                         </div>
@@ -441,19 +457,19 @@
 
                                     <!-- Persyaratan: terpenuhi / belum terpenuhi / keterbatasan -->
                                     <div v-if="recommendationRequirements(recommendation).length > 0" class="space-y-3">
-                                        <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
-                                            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                        <div class="bg-surface p-4 rounded-lg border border-line">
+                                            <h4 class="text-sm font-semibold text-ink mb-2">
                                                 Persyaratan terpenuhi
                                             </h4>
                                             <ul
                                                 v-if="passedRequirements(recommendation).length > 0"
-                                                class="list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1"
+                                                class="list-disc list-inside text-sm text-ink-soft space-y-1"
                                             >
                                                 <li v-for="(item, idx) in passedRequirements(recommendation)" :key="idx">
                                                     {{ item }}
                                                 </li>
                                             </ul>
-                                            <p v-else class="text-sm text-gray-500 dark:text-gray-400">
+                                            <p v-else class="text-sm text-ink-soft">
                                                 Tidak ada persyaratan yang terpenuhi.
                                             </p>
                                         </div>
@@ -474,12 +490,12 @@
 
                                         <div
                                             v-if="recommendationLimitations(recommendation).length > 0"
-                                            class="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg"
+                                            class="bg-canvas dark:bg-surface p-4 rounded-lg"
                                         >
-                                            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                            <h4 class="text-sm font-semibold text-ink mb-2">
                                                 Keterbatasan aturan
                                             </h4>
-                                            <ul class="list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                                            <ul class="list-disc list-inside text-sm text-ink-soft space-y-1">
                                                 <li v-for="(item, idx) in recommendationLimitations(recommendation)" :key="idx">
                                                     {{ item }}
                                                 </li>
@@ -492,18 +508,18 @@
                                         v-if="firedRules(recommendation).length > 0"
                                         class="mt-3 flex flex-wrap items-center gap-2"
                                     >
-                                        <span class="text-xs text-gray-500 dark:text-gray-400">Aturan terkait:</span>
+                                        <span class="text-xs text-ink-soft">Aturan terkait:</span>
                                         <StatusBadge v-for="(rule, idx) in firedRules(recommendation)" :key="idx" variant="info">
                                             {{ rule }}
                                         </StatusBadge>
                                     </div>
 
                                     <!-- Paragraf alasan: hanya untuk data lama tanpa struktur requirements -->
-                                    <div v-if="!hasStructuredRequirements(recommendation) && recommendation.match_reason" class="mt-3 bg-white dark:bg-gray-800 p-4 rounded-lg">
-                                        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                    <div v-if="!hasStructuredRequirements(recommendation) && recommendation.match_reason" class="mt-3 bg-surface p-4 rounded-lg">
+                                        <h4 class="text-sm font-semibold text-ink mb-2">
                                             Alasan Rekomendasi
                                         </h4>
-                                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                                        <p class="text-sm text-ink-soft">
                                             {{ recommendation.match_reason }}
                                         </p>
                                     </div>
@@ -521,13 +537,13 @@
                     role="tabpanel"
                     aria-labelledby="tab-perbandingan"
                     tabindex="-1"
-                    class="bg-white dark:bg-gray-800 rounded-xl shadow-sm focus:outline-none"
+                    class="bg-surface rounded-xl shadow-sm focus:outline-none"
                 >
-                    <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
+                    <div class="px-6 py-4 border-b border-line">
+                        <h2 class="text-xl font-semibold text-ink">
                             Perbandingan Laptop
                         </h2>
-                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                        <p class="mt-1 text-sm text-ink-soft">
                             Pilih 2–3 laptop dari menu Rekomendasi untuk membandingkan spesifikasinya.
                         </p>
                     </div>
@@ -545,12 +561,12 @@
                         <span
                             v-for="rec in comparedRecs"
                             :key="rec.id"
-                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
+                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
                         >
                             {{ recLabel(rec) }}
                             <button
                                 type="button"
-                                class="rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                class="rounded-full hover:bg-blue-100 dark:hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 :aria-label="`Hapus ${recLabel(rec)} dari perbandingan`"
                                 @click="toggleCompare(rec.id)"
                             >
@@ -562,26 +578,26 @@
                     </div>
 
                     <!-- Tabel perbandingan (muncul bila >= 2 kandidat) -->
-                    <div v-if="compareState === 'table'" class="overflow-x-auto border-t border-gray-200 dark:border-gray-700">
+                    <div v-if="compareState === 'table'" class="overflow-x-auto border-t border-line">
                         <table class="w-full min-w-[640px]">
-                            <thead class="bg-gray-50 dark:bg-gray-900/50">
+                            <thead class="bg-canvas/60 dark:bg-[#1b3047]">
                                 <tr>
-                                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">
                                         Spesifikasi
                                     </th>
                                     <th
                                         v-for="rec in comparedRecs"
                                         :key="rec.id"
                                         scope="col"
-                                        class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+                                        class="px-4 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider"
                                     >
                                         {{ recLabel(rec) }}
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700 text-sm">
-                                <tr v-for="row in compareRows" :key="row.label" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                    <th scope="row" class="px-4 py-3 text-left font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                            <tbody class="divide-y divide-line text-sm">
+                                <tr v-for="row in compareRows" :key="row.label" class="hover:bg-canvas/60 dark:hover:bg-[#2c455f]">
+                                    <th scope="row" class="px-4 py-3 text-left font-medium text-ink-soft whitespace-nowrap">
                                         {{ row.label }}
                                     </th>
                                     <td
@@ -589,14 +605,14 @@
                                         :key="rec.id"
                                         class="px-4 py-3"
                                         :class="row.value(rec) === unavailable
-                                            ? 'text-gray-400 dark:text-gray-500 italic'
-                                            : 'text-gray-900 dark:text-white'"
+                                            ? 'text-muted dark:text-ink-soft italic'
+                                            : 'text-ink'"
                                     >
                                         {{ row.value(rec) }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th scope="row" class="px-4 py-3 text-left font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap align-top">
+                                    <th scope="row" class="px-4 py-3 text-left font-medium text-ink-soft whitespace-nowrap align-top">
                                         Status aturan
                                     </th>
                                     <td v-for="rec in comparedRecs" :key="rec.id" class="px-4 py-3 align-top">
@@ -606,7 +622,7 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <th scope="row" class="px-4 py-3 text-left font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap align-top">
+                                    <th scope="row" class="px-4 py-3 text-left font-medium text-ink-soft whitespace-nowrap align-top">
                                         Alasan aturan
                                     </th>
                                     <td
@@ -615,7 +631,7 @@
                                         class="px-4 py-3 text-sm align-top"
                                         :class="unmetRequirements(rec).length > 0
                                             ? 'text-amber-700 dark:text-amber-300'
-                                            : 'text-gray-900 dark:text-white'"
+                                            : 'text-ink'"
                                     >
                                         <template v-if="unmetRequirements(rec).length > 0">
                                             Belum terpenuhi: {{ unmetRequirements(rec).join('; ') }}
@@ -631,15 +647,15 @@
 
                     <!-- Empty state bila < 2 kandidat terpilih -->
                     <div v-else class="px-6 py-10 text-center">
-                        <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="w-16 h-16 bg-canvas dark:bg-[#334e68] rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                             </svg>
                         </div>
-                        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                        <h3 class="text-lg font-medium text-ink mb-2">
                             Belum Cukup Laptop Dipilih
                         </h3>
-                        <p class="text-gray-500 dark:text-gray-400 mb-1">
+                        <p class="text-ink-soft mb-1">
                             <template v-if="comparedRecs.length === 0">
                                 Belum ada laptop yang dipilih.
                             </template>
@@ -647,7 +663,7 @@
                                 Baru {{ comparedRecs.length }} laptop dipilih.
                             </template>
                         </p>
-                        <p class="text-gray-500 dark:text-gray-400 mb-6">
+                        <p class="text-ink-soft mb-6">
                             Pilih minimal 2 laptop pada menu Rekomendasi untuk mulai membandingkan.
                         </p>
                         <Button
@@ -872,6 +888,17 @@ const knowledgeLimitations = computed(() => {
     const all = props.recommendations.flatMap((rec) => rec.match_details?.limitations ?? []);
     return Array.from(new Set(all));
 });
+
+/**
+ * Backend menandai kandidat "tidak dapat dinilai" saat tidak ada
+ * persyaratan yang benar-benar dapat dievaluasi. Deteksi lewat
+ * keterbatasan yang dikirim backend agar pesan UI sesuai kondisi data.
+ */
+const cannotEvaluate = computed(() =>
+    knowledgeLimitations.value.some((item) =>
+        item.includes('Tidak ada persyaratan yang dapat dievaluasi')
+    )
+);
 
 /** Data baru: struktur requirements dari evaluasi aturan. */
 const hasStructuredRequirements = (recommendation: Recommendation): boolean =>

@@ -209,9 +209,9 @@ class ForwardChainingServiceTest extends TestCase
         // 5 laptop > 15jt lolos gerbang anggaran (termasuk X1 Carbon).
         $this->assertCount(5, $rows);
         foreach ($rows as $row) {
-            $this->assertSame('sesuai', $row['status']);
-            // Rule gaming tidak memuat syarat atribut laptop -> tidak ada
-            // persyaratan yang dikarang, hanya dilaporkan sebagai limitasi.
+            // Rule gaming tidak memuat syarat atribut laptop -> requirements
+            // kosong. Requirements kosong TIDAK boleh diklaim `sesuai`.
+            $this->assertSame('alternatif', $row['status']);
             $this->assertSame([], $row['details']['requirements']);
             $this->assertNotEmpty($row['details']['limitations']);
             $this->assertGreaterThan(15000000, (float) $row['details']['price']);

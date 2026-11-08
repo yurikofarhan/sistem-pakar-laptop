@@ -1,115 +1,142 @@
 <template>
     <AdminLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center justify-between mb-8">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-                        Admin Dashboard
-                    </h1>
-                    <p class="text-gray-600 dark:text-gray-400 mt-1">
-                        Kelola data sistem pakar pemilihan laptop.
-                    </p>
-                </div>
-                <inertia-link
-                    :href="route('diagnostic-sessions.index')"
-                    class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors"
-                >
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                    </svg>
-                    Lihat Riwayat Diagnosa
-                </inertia-link>
-            </div>
+        <PageHeader title="Dashboard" subtitle="Ringkasan data sistem pakar pemilihan spesifikasi laptop.">
+            <template #actions>
+                <Button :href="route('admin.sessions.index')" variant="secondary">Riwayat Diagnosis</Button>
+                <Button :href="route('admin.laptops.create')" variant="primary">Tambah Laptop</Button>
+            </template>
+        </PageHeader>
 
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Total Laptop</p>
-                            <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                                {{ stats.laptops }}
-                            </p>
-                        </div>
-                        <div class="w-12 h-12 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center">
-                            <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                            </svg>
-                        </div>
+        <!-- Stat cards -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article v-for="card in cards" :key="card.label" class="card-surface rounded-2xl p-5 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-ink-soft">{{ card.label }}</p>
+                        <p class="mt-2 text-3xl font-bold tracking-tight text-ink">{{ card.value }}</p>
                     </div>
-                    <inertia-link
-                        :href="route('admin.laptops.index')"
-                        class="mt-4 text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
-                    >
-                        Kelola laptop →
-                    </inertia-link>
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" :class="card.tone">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path v-for="(d, index) in card.icon" :key="index" :d="d" />
+                        </svg>
+                    </span>
                 </div>
-
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Aturan Aktif</p>
-                            <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                                {{ stats.active_rules }}
-                            </p>
-                        </div>
-                        <div class="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                            <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                            </svg>
-                        </div>
-                    </div>
-                    <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                        Berpartisipasi dalam inferensi.
-                    </p>
-                </div>
-
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Total Diagnosa</p>
-                            <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                                {{ stats.total_sessions }}
-                            </p>
-                        </div>
-                        <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                            <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
-                            </svg>
-                        </div>
-                    </div>
-                    <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                        {{ stats.completed_sessions }} selesai.
-                    </p>
-                </div>
-
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Total Pengguna</p>
-                            <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">
-                                {{ stats.users_count }}
-                            </p>
-                        </div>
-                        <div class="w-12 h-12 bg-yellow-100 dark:bg-yellow-900 rounded-lg flex items-center justify-center">
-                            <svg class="w-6 h-6 text-yellow-600 dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                            </svg>
-                        </div>
-                    </div>
-                    <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                        Terdaftar di sistem.
-                    </p>
-                </div>
-            </div>
+                <p class="mt-3 text-xs text-ink-soft">{{ card.hint }}</p>
+            </article>
         </div>
+
+        <div class="mt-6 grid gap-6 xl:grid-cols-3">
+            <!-- Grafik aktivitas -->
+            <Card class="xl:col-span-2">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-ink">Aktivitas Diagnosis</h2>
+                        <p class="text-sm text-ink-soft">7 hari terakhir</p>
+                    </div>
+                    <span class="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                        {{ totalActivity }} diagnosis
+                    </span>
+                </div>
+
+                <div class="mt-8 flex h-48 items-end gap-3 sm:gap-4">
+                    <div v-for="day in activity" :key="day.date" class="flex min-w-0 flex-1 flex-col items-center gap-2">
+                        <span class="text-xs font-semibold text-ink">{{ day.count }}</span>
+                        <div class="flex w-full flex-1 items-end">
+                            <div
+                                class="w-full rounded-t-lg bg-primary/80 transition-all"
+                                :style="{ height: barHeight(day.count) }"
+                                :title="`${day.date}: ${day.count} diagnosis`"
+                            ></div>
+                        </div>
+                        <span class="truncate text-xs text-ink-soft">{{ day.label }}</span>
+                    </div>
+                </div>
+            </Card>
+
+            <!-- Ringkasan status spesifikasi -->
+            <Card>
+                <h2 class="text-base font-semibold text-ink">Status Spesifikasi</h2>
+                <p class="text-sm text-ink-soft">Verifikasi katalog laptop</p>
+
+                <div class="mt-6 space-y-4">
+                    <div v-for="row in specRows" :key="row.label">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="font-medium text-ink">{{ row.label }}</span>
+                            <span class="text-ink-soft">{{ row.value }} laptop</span>
+                        </div>
+                        <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-canvas dark:bg-[#334e68]">
+                            <div class="h-full rounded-full" :class="row.color" :style="{ width: percentage(row.value) }"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 rounded-xl bg-canvas p-4 dark:bg-[#334e68]">
+                    <p class="text-sm font-medium text-ink">Hanya spesifikasi terverifikasi</p>
+                    <p class="mt-1 text-xs leading-relaxed text-ink-soft">
+                        Laptop berstatus terverifikasi yang dipakai untuk rekomendasi diagnosis baru.
+                    </p>
+                </div>
+            </Card>
+        </div>
+
+        <!-- Aktivitas terbaru -->
+        <Card class="mt-6" :padded="false">
+            <div class="flex items-center justify-between gap-4 px-6 py-4">
+                <div>
+                    <h2 class="text-base font-semibold text-ink">Diagnosis Terbaru</h2>
+                    <p class="text-sm text-ink-soft">5 konsultasi terakhir pengguna</p>
+                </div>
+                <Button :href="route('admin.sessions.index')" variant="ghost">Lihat semua</Button>
+            </div>
+
+            <div v-if="recentSessions.length > 0" class="table-scroll border-t border-line">
+                <table class="w-full min-w-[640px]">
+                    <thead class="bg-canvas/60 dark:bg-[#1b3047]">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Pengguna</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Rekomendasi</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted">Tanggal</th>
+                            <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        <tr v-for="session in recentSessions" :key="session.id" class="hover:bg-canvas/60 dark:hover:bg-[#2c455f]">
+                            <td class="px-6 py-4 text-sm font-medium text-ink">{{ session.user?.name ?? '—' }}</td>
+                            <td class="px-6 py-4 text-sm text-ink-soft">
+                                {{ session.laptop_spec ? `${session.laptop_spec.brand} ${session.laptop_spec.model}` : 'Belum ada' }}
+                            </td>
+                            <td class="px-6 py-4">
+                                <StatusBadge :variant="session.status === 'completed' ? 'success' : 'warning'">
+                                    {{ session.status === 'completed' ? 'Selesai' : session.status }}
+                                </StatusBadge>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-ink-soft">{{ formatDate(session.created_at) }}</td>
+                            <td class="px-6 py-4 text-right">
+                                <Link :href="route('admin.sessions.show', session.id)" class="text-sm font-semibold text-primary hover:underline">
+                                    Detail
+                                </Link>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <EmptyState v-else title="Belum Ada Diagnosis" description="Belum ada konsultasi yang tercatat." />
+        </Card>
     </AdminLayout>
 </template>
 
 <script setup lang="ts">
-import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import { route } from '@/route';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
+import Button from '@/components/Button.vue';
+import Card from '@/components/Card.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 
 interface DashboardStats {
     laptops: number;
@@ -119,7 +146,74 @@ interface DashboardStats {
     users_count: number;
 }
 
-defineProps<{
+interface ActivityDay {
+    date: string;
+    label: string;
+    count: number;
+}
+
+interface RecentSession {
+    id: number;
+    status: string;
+    created_at: string;
+    user?: { name: string } | null;
+    laptop_spec?: { brand: string; model: string } | null;
+}
+
+const props = defineProps<{
     stats: DashboardStats;
+    activity: ActivityDay[];
+    specStatus: { verified: number; pending: number; rejected: number };
+    recentSessions: RecentSession[];
 }>();
+
+const cards = computed(() => [
+    {
+        label: 'Total Laptop',
+        value: props.stats.laptops,
+        hint: 'Laptop aktif di katalog.',
+        tone: 'bg-primary-soft text-primary',
+        icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'],
+    },
+    {
+        label: 'Aturan Aktif',
+        value: props.stats.active_rules,
+        hint: 'Rule yang ikut inferensi.',
+        tone: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+        icon: ['M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2', 'M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2', 'M9 12h6M9 16h6'],
+    },
+    {
+        label: 'Total Diagnosis',
+        value: props.stats.total_sessions,
+        hint: `${props.stats.completed_sessions} selesai.`,
+        tone: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+        icon: ['M12 8v4l3 3', 'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Z'],
+    },
+    {
+        label: 'Total Pengguna',
+        value: props.stats.users_count,
+        hint: 'Akun terdaftar di sistem.',
+        tone: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+        icon: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
+    },
+]);
+
+const totalActivity = computed(() => props.activity.reduce((sum, day) => sum + day.count, 0));
+const maxActivity = computed(() => Math.max(1, ...props.activity.map((day) => day.count)));
+
+const barHeight = (count: number) => `${Math.max(6, (count / maxActivity.value) * 100)}%`;
+
+const specRows = computed(() => [
+    { label: 'Terverifikasi', value: props.specStatus.verified, color: 'bg-green-500' },
+    { label: 'Menunggu', value: props.specStatus.pending, color: 'bg-amber-500' },
+    { label: 'Ditolak', value: props.specStatus.rejected, color: 'bg-red-500' },
+]);
+
+const percentage = (value: number) => {
+    const total = props.specStatus.verified + props.specStatus.pending + props.specStatus.rejected;
+    return total === 0 ? '0%' : `${Math.round((value / total) * 100)}%`;
+};
+
+const formatDate = (value: string) =>
+    new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value));
 </script>

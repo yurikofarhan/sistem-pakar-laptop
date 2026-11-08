@@ -3,7 +3,7 @@
         <label
             v-if="label"
             :for="inputId"
-            class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            class="block text-sm font-medium text-ink mb-1"
         >
             {{ label }}
             <span v-if="required" class="text-red-500" aria-hidden="true">*</span>
@@ -11,7 +11,7 @@
 
         <slot />
 
-        <p v-if="helper && !error" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <p v-if="helper && !error" class="mt-1 text-xs text-ink-soft">
             {{ helper }}
         </p>
         <p v-if="error" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">

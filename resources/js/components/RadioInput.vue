@@ -6,12 +6,12 @@
             :value="value"
             :checked="modelValue === value"
             :disabled="disabled"
-            class="mt-0.5 h-4 w-4 shrink-0 border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+            class="mt-0.5 h-4 w-4 shrink-0 border-line text-blue-600 focus:ring-blue-500 dark:border-[#334e68] dark:bg-[#334e68] disabled:cursor-not-allowed disabled:opacity-50"
             @change="onChange"
         />
-        <span class="text-sm text-gray-900 dark:text-gray-300">
+        <span class="text-sm text-ink dark:text-[#BCCCDC]">
             {{ label }}
-            <span v-if="description" class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            <span v-if="description" class="block text-xs text-ink-soft mt-0.5">
                 {{ description }}
             </span>
         </span>

@@ -24,11 +24,25 @@ const staticRoutes: Record<string, string> = {
     'admin.rules.index': '/admin/rules',
     'admin.rules.create': '/admin/rules/create',
     'admin.rules.store': '/admin/rules',
+    'admin.simulation.index': '/admin/simulation',
+    'admin.simulation.run': '/admin/simulation/run',
+    'admin.kb-validation.index': '/admin/kb-validation',
+    'admin.access-guide': '/admin/access-guide',
     'admin.users.index': '/admin/users',
     'admin.sessions.index': '/admin/sessions',
+    'teknisi.dashboard': '/teknisi',
+    'teknisi.laptops.index': '/teknisi/laptops',
+    'teknisi.laptops.create': '/teknisi/laptops/create',
+    'teknisi.laptops.store': '/teknisi/laptops',
+    'teknisi.submissions.index': '/teknisi/submissions',
+    'teknisi.verifications.index': '/teknisi/verifications',
+    'teknisi.verifications.history': '/teknisi/verification-history',
     'diagnostic-sessions.index': '/diagnostic-sessions',
     'diagnostic-sessions.create': '/diagnostic-sessions/create',
     'diagnostic-sessions.store': '/diagnostic-sessions',
+    'profile.edit': '/profile',
+    'profile.update': '/profile',
+    'profile.password': '/profile/password',
 };
 
 const parametricRoutes: Record<string, (param: string | number) => string> = {
@@ -45,6 +59,10 @@ const parametricRoutes: Record<string, (param: string | number) => string> = {
     'admin.users.role': (id) => `/admin/users/${encodeURIComponent(String(id))}/role`,
     'admin.users.password': (id) => `/admin/users/${encodeURIComponent(String(id))}/password`,
     'diagnostic-sessions.show': (id) => `/diagnostic-sessions/${encodeURIComponent(String(id))}`,
+    'teknisi.laptops.edit': (id) => `/teknisi/laptops/${encodeURIComponent(String(id))}/edit`,
+    'teknisi.laptops.update': (id) => `/teknisi/laptops/${encodeURIComponent(String(id))}`,
+    'teknisi.verifications.approve': (id) => `/teknisi/verifications/${encodeURIComponent(String(id))}/approve`,
+    'teknisi.verifications.reject': (id) => `/teknisi/verifications/${encodeURIComponent(String(id))}/reject`,
 };
 
 export function route(name: string, param?: string | number): string {

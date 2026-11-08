@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DiagnosticSessionController;
+use App\Http\Controllers\ProfileController;
 use App\Services\ExampleService;
 use App\Services\ForwardChainingService;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,10 @@ if (app()->environment('local')) {
 }
 
 Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
     // Route resource `laptop-specs` dihapus: merender halaman LaptopSpec/Index
     // yang tidak pernah ada di resources/js/Pages (dead route, 500).
     // CRUD laptop yang valid tetap di routes/admin.php (admin.laptops.*).

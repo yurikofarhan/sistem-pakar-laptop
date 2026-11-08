@@ -18,6 +18,6 @@ const props = withDefaults(
 );
 
 const cardClass = computed(() =>
-    ['bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden', props.padded ? 'p-6' : ''].join(' ').trim()
+    ['card-surface rounded-2xl shadow-sm overflow-hidden', props.padded ? 'p-6' : ''].join(' ').trim()
 );
 </script>
