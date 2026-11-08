@@ -1,26 +1,23 @@
 <template>
     <AppLayout>
         <!-- Hero -->
-        <section class="relative overflow-hidden">
+        <section class="relative overflow-hidden bg-white dark:bg-[#102a43]">
             <div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl"></div>
             <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"></div>
 
             <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
                 <div>
-                    <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-ink-soft">
-                        <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>
-                        Forward Chaining · Sistem Pakar
+                    <!-- Badge "Sistem Pakar" kecil di atas judul -->
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/20">
+                        Sistem Pakar
                     </span>
 
-                    <h1 class="mt-5 text-4xl font-extrabold leading-tight tracking-tight text-ink sm:text-5xl">
-                        Pilih Spesifikasi Laptop untuk
-                        <span class="text-primary">Kebutuhan Mahasiswa</span>
+                    <h1 class="mt-4 text-4xl font-extrabold leading-tight tracking-tight text-ink dark:text-white sm:text-5xl">
+                        Pemilihan Spesifikasi Laptop untuk Mahasiswa
                     </h1>
 
-                    <p class="mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
-                        Jawab pertanyaan singkat tentang kebutuhan akademik dan penggunaan Anda.
-                        Sistem menyimpulkan spesifikasi laptop yang paling sesuai secara transparan
-                        menggunakan metode Forward Chaining.
+                    <p class="mt-5 max-w-xl text-base leading-relaxed text-ink-soft dark:text-white/70 sm:text-lg">
+                        Dapatkan rekomendasi spesifikasi laptop yang sesuai dengan kebutuhan kuliah, tugas, hingga aktivitas lainnya menggunakan metode Forward Chaining.
                     </p>
 
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -33,24 +30,30 @@
                         </Link>
                         <Link
                             :href="user ? route('diagnostic-sessions.index') : route('login')"
-                            class="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:hover:bg-[#334e68]"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                         >
                             Lihat Riwayat
                         </Link>
                     </div>
 
-                    <dl class="mt-10 grid max-w-md grid-cols-3 gap-4">
-                        <div v-for="item in highlights" :key="item.label">
-                            <dt class="text-xs font-medium uppercase tracking-wide text-muted">{{ item.label }}</dt>
-                            <dd class="mt-1 text-sm font-semibold text-ink">{{ item.value }}</dd>
+                    <!-- 3 feature cards kecil horizontal -->
+                    <div class="mt-10 grid max-w-xl grid-cols-3 gap-3">
+                        <div v-for="feature in heroFeatures" :key="feature.label" class="rounded-xl border border-line bg-surface/80 p-3 dark:border-white/10 dark:bg-white/5">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/20">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path v-for="(d, i) in feature.icon" :key="i" :d="d" />
+                                </svg>
+                            </span>
+                            <p class="mt-2 text-xs font-semibold text-ink dark:text-white">{{ feature.label }}</p>
+                            <p class="mt-0.5 text-xs text-ink-soft dark:text-white/60">{{ feature.desc }}</p>
                         </div>
-                    </dl>
+                    </div>
                 </div>
 
-                <!-- Ilustrasi -->
-                <div class="relative">
-                    <div class="card-surface rounded-3xl p-6 shadow-xl shadow-primary/5 sm:p-8">
-                        <div class="rounded-2xl bg-canvas p-4 dark:bg-[#334e68]">
+                <!-- Ilustrasi / gambar laptop -->
+                <div class="relative flex items-center justify-center">
+                    <div class="card-surface rounded-3xl p-6 shadow-xl shadow-primary/5 sm:p-8 dark:bg-[#1b3a55]">
+                        <div class="rounded-2xl bg-canvas p-4 dark:bg-[#243b53]">
                             <svg viewBox="0 0 560 360" class="h-auto w-full" role="img" aria-label="Ilustrasi laptop dengan dashboard rekomendasi">
                                 <rect x="70" y="40" width="420" height="250" rx="16" fill="#102A43" />
                                 <rect x="86" y="56" width="388" height="218" rx="10" fill="#F0F4F8" />
@@ -77,14 +80,14 @@
                             </svg>
                         </div>
 
-                        <div class="mt-4 flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3">
+                        <div class="mt-4 flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3 dark:border-white/10 dark:bg-white/5">
                             <div class="flex items-center gap-3">
                                 <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
                                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
                                 </span>
                                 <div>
-                                    <p class="text-sm font-semibold text-ink">Rekomendasi siap</p>
-                                    <p class="text-xs text-ink-soft">Berdasarkan kebutuhan Anda</p>
+                                    <p class="text-sm font-semibold text-ink dark:text-white">Rekomendasi siap</p>
+                                    <p class="text-xs text-ink-soft dark:text-white/60">Berdasarkan kebutuhan Anda</p>
                                 </div>
                             </div>
                             <span class="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">Sesuai</span>
@@ -147,6 +150,24 @@ const highlights = [
     { label: 'Metode', value: 'Forward Chaining' },
     { label: 'Output', value: 'Spesifikasi + Katalog' },
     { label: 'Transparan', value: 'Alasan kecocokan' },
+];
+
+const heroFeatures = [
+    {
+        label: 'Proses Cepat',
+        desc: 'Konsultasi hanya beberapa menit.',
+        icon: ['M13 2 3 14h7l-1 8 10-12h-7l1-8Z'],
+    },
+    {
+        label: 'Rekomendasi Akurat',
+        desc: 'Menggunakan metode Forward Chaining.',
+        icon: ['M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z', 'M9 12l2 2 4-4'],
+    },
+    {
+        label: 'Spesifikasi Lengkap',
+        desc: 'Detail spesifikasi seperti CPU, RAM, storage, GPU, dan lainnya.',
+        icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'],
+    },
 ];
 
 const features = [

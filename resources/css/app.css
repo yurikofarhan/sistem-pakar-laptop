@@ -11,35 +11,35 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Design tokens — palette mockup */
-    --color-canvas: #f0f4f8;
+    /* Design tokens — sesuai mockup light & dark */
+    --color-canvas: #e8ecf1;
     --color-surface: #ffffff;
-    --color-line: #bcccdc;
-    --color-muted: #829ab1;
-    --color-steel: #486581;
+    --color-line: #d0d8e0;
+    --color-muted: #8b95a5;
+    --color-steel: #5a6c7d;
     --color-navy: #102a43;
-    --color-primary: #2563eb;
-    --color-primary-hover: #1d4ed8;
-    --color-primary-soft: #dbeafe;
+    --color-primary: #1d4ed8;
+    --color-primary-hover: #163aa0;
+    --color-primary-soft: #e0ecf9;
 
-    --color-ink: #102a43;
-    --color-ink-soft: #486581;
+    --color-ink: #1a2a3a;
+    --color-ink-soft: #5a6c7d;
 }
 
 /* Dark mode overrides — utilities memakai var() sehingga ikut berubah. */
 .dark {
-    --color-canvas: #102a43;
-    --color-surface: #243b53;
-    --color-line: #334e68;
-    --color-muted: #829ab1;
-    --color-steel: #bcccdc;
-    --color-navy: #0b1f33;
-    --color-primary: #3b82f6;
-    --color-primary-hover: #60a5fa;
+    --color-canvas: #0f1b28;
+    --color-surface: #1a2a3a;
+    --color-line: #2a3a4a;
+    --color-muted: #7a8a9a;
+    --color-steel: #a0b0c0;
+    --color-navy: #0a1420;
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
     --color-primary-soft: #1e3a5f;
 
-    --color-ink: #f0f4f8;
-    --color-ink-soft: #bcccdc;
+    --color-ink: #e8ecf1;
+    --color-ink-soft: #a0b0c0;
 }
 
 @layer base {

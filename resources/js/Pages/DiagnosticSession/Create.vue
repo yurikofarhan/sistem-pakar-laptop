@@ -8,7 +8,7 @@
                         Konsultasi Kebutuhan Laptop
                     </h1>
                     <p class="text-ink-soft">
-                        Jawab pertanyaan tentang kebutuhan akademik Anda. Sistem akan menyimpulkan rekomendasi spesifikasi laptop menggunakan metode Forward Chaining.
+                        Jawab beberapa pertanyaan berikut untuk mendapatkan rekomendasi spesifikasi laptop yang sesuai.
                     </p>
 
                     <!-- Indikator progres: Langkah X dari 3 -->
@@ -43,10 +43,10 @@
                     <!-- Langkah 1: Kebutuhan utama -->
                     <section v-if="step === 1" aria-labelledby="step-1-title">
                         <h2 id="step-1-title" class="text-lg font-semibold text-ink mb-1">
-                            Kebutuhan Utama
+                            Apa kebutuhan utama Anda menggunakan laptop?
                         </h2>
                         <p class="text-sm text-ink-soft mb-4">
-                            Untuk keperluan utama apa Anda menggunakan laptop? Pilihan ini menentukan aturan kebutuhan yang dievaluasi.
+                            Pilihan ini menentukan aturan kebutuhan yang dievaluasi sistem pakar.
                         </p>
                         <fieldset>
                             <legend class="sr-only">Kebutuhan utama penggunaan laptop</legend>
@@ -274,7 +274,7 @@
                         </Button>
 
                         <Button v-if="step < totalSteps" type="button" variant="primary" @click="nextStep">
-                            Lanjutkan
+                            Lanjutkan →
                         </Button>
                         <Button v-else type="submit" variant="primary" :loading="isLoading">
                             Mulai Diagnosis
@@ -326,10 +326,10 @@ const totalSteps = TOTAL_STEPS;
 // Nilai pilihan identik dengan kontrak request backend lama —
 // tidak ada opsi baru yang dikarang.
 const usageOptions: ChoiceOption[] = [
-    { value: 'kuliah', label: 'Kuliah dan tugas kampus', hint: 'Browser, office, presentasi, riset' },
-    { value: 'programming', label: 'Programming dan development', hint: 'Kode, kompilasi, container' },
-    { value: 'content-creation', label: 'Content creation', hint: 'Desain, video, streaming' },
-    { value: 'gaming', label: 'Gaming', hint: 'Game dan hiburan' },
+    { value: 'kuliah', label: 'Kuliah dan tugas kampus', hint: 'Office, presentasi, riset, dan tugas umum' },
+    { value: 'programming', label: 'Programming dan development', hint: 'Coding, kompilasi, dan tools development' },
+    { value: 'content-creation', label: 'Content creation', hint: 'Desain grafis, editing video, dan multimedia' },
+    { value: 'gaming', label: 'Gaming', hint: 'Bermain game dan hiburan' },
 ];
 
 const budgetOptions: ChoiceOption[] = [

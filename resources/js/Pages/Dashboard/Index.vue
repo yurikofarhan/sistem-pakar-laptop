@@ -1,6 +1,6 @@
 <template>
     <AdminLayout>
-        <PageHeader title="Dashboard" subtitle="Ringkasan data sistem pakar pemilihan spesifikasi laptop.">
+        <PageHeader title="Dashboard Admin" subtitle="Ringkasan data dan aktivitas sistem.">
             <template #actions>
                 <Button :href="route('admin.sessions.index')" variant="secondary">Riwayat Diagnosis</Button>
                 <Button :href="route('admin.laptops.create')" variant="primary">Tambah Laptop</Button>
@@ -62,7 +62,7 @@
                     <div v-for="row in specRows" :key="row.label">
                         <div class="flex items-center justify-between text-sm">
                             <span class="font-medium text-ink">{{ row.label }}</span>
-                            <span class="text-ink-soft">{{ row.value }} laptop</span>
+                            <span class="text-ink-soft">{{ row.value }} laptop ({{ percentage(row.value) }})</span>
                         </div>
                         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-canvas dark:bg-[#334e68]">
                             <div class="h-full rounded-full" :class="row.color" :style="{ width: percentage(row.value) }"></div>
@@ -176,18 +176,11 @@ const cards = computed(() => [
         icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'],
     },
     {
-        label: 'Aturan Aktif',
+        label: 'Total Rule',
         value: props.stats.active_rules,
         hint: 'Rule yang ikut inferensi.',
         tone: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
         icon: ['M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2', 'M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2', 'M9 12h6M9 16h6'],
-    },
-    {
-        label: 'Total Diagnosis',
-        value: props.stats.total_sessions,
-        hint: `${props.stats.completed_sessions} selesai.`,
-        tone: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-        icon: ['M12 8v4l3 3', 'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Z'],
     },
     {
         label: 'Total Pengguna',
@@ -195,6 +188,13 @@ const cards = computed(() => [
         hint: 'Akun terdaftar di sistem.',
         tone: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
         icon: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
+    },
+    {
+        label: 'Total Diagnosis',
+        value: props.stats.total_sessions,
+        hint: `${props.stats.completed_sessions} selesai.`,
+        tone: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+        icon: ['M12 8v4l3 3', 'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Z'],
     },
 ]);
 
@@ -204,9 +204,9 @@ const maxActivity = computed(() => Math.max(1, ...props.activity.map((day) => da
 const barHeight = (count: number) => `${Math.max(6, (count / maxActivity.value) * 100)}%`;
 
 const specRows = computed(() => [
-    { label: 'Terverifikasi', value: props.specStatus.verified, color: 'bg-green-500' },
-    { label: 'Menunggu', value: props.specStatus.pending, color: 'bg-amber-500' },
-    { label: 'Ditolak', value: props.specStatus.rejected, color: 'bg-red-500' },
+    { label: 'Verified', value: props.specStatus.verified, color: 'bg-green-500' },
+    { label: 'Pending', value: props.specStatus.pending, color: 'bg-amber-500' },
+    { label: 'Rejected', value: props.specStatus.rejected, color: 'bg-red-500' },
 ]);
 
 const percentage = (value: number) => {

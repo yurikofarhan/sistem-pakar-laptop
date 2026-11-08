@@ -33,7 +33,7 @@
                 :id="inputId"
                 :placeholder="placeholder"
                 aria-activedescendant="isOpen && highlightedIndex >= 0 && filteredOptions[highlightedIndex] ? `${listboxId}-opt-${filteredOptions[highlightedIndex].value}` : undefined"
-                class="block w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-surface text-ink shadow-sm transition-colors placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                class="block w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-surface text-ink shadow-sm transition-colors placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary dark:bg-surface dark:border-line dark:text-ink"
                 @focus="isOpen = true"
                 @input="onQueryInput"
                 @keydown="onKeydown"

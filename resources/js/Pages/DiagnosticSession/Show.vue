@@ -4,12 +4,16 @@
             <!-- Header halaman -->
             <div class="bg-surface rounded-xl shadow-sm overflow-hidden mb-6">
                 <div class="px-6 py-8">
-                    <h1 class="text-3xl font-bold text-ink mb-2">
-                        Hasil Diagnosa
-                    </h1>
+                    <div class="flex items-center gap-3 mb-2">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 shrink-0">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </span>
+                        <h1 class="text-3xl font-bold text-ink">
+                            Hasil Rekomendasi
+                        </h1>
+                    </div>
                     <p class="text-ink-soft">
-                        Diagnosa selesai. Berikut spesifikasi laptop yang direkomendasikan
-                        sistem serta contoh laptop yang sesuai anggaran Anda.
+                        Berdasarkan jawaban Anda, berikut rekomendasi laptop yang sesuai.
                     </p>
                     <!-- Ringkas status pemenuhan persyaratan -->
                     <p
