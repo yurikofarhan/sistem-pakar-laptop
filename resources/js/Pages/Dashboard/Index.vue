@@ -39,7 +39,7 @@
                 </div>
 
                 <div class="mt-8 flex h-48 items-end gap-3 sm:gap-4">
-                    <div v-for="day in activity" :key="day.date" class="flex min-w-0 flex-1 flex-col items-center gap-2">
+                    <div v-for="day in props.activity" :key="day.date" class="flex min-w-0 flex-1 flex-col items-center gap-2">
                         <span class="text-xs font-semibold text-ink">{{ day.count }}</span>
                         <div class="flex w-full flex-1 items-end">
                             <div
