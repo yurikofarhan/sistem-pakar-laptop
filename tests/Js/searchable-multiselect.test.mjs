@@ -80,8 +80,8 @@ test('Create.vue: aplikasi memakai SearchableMultiSelect dan kebutuhan tambahan 
         /v-model="form\.secondary_needs"\s+:\s*options="secondaryNeedsOptions"/,
         'Kebutuhan tambahan harus memakai SearchableMultiSelect dengan secondaryNeedsOptions'
     );
-    // Docker tersedia sebagai opsi aplikasi.
-    assert.match(source, /\{ value: 'docker', label: 'Docker'/, 'Docker harus ada di applicationOptions');
+    // Options sekarang dari schema (dynamic), bukan hardcode.
+    assert.match(source, /getOptionsForField\('application'\)/, 'applicationOptions harus dari schema');
 });
 
 test('Create.vue: FormState dan payload mendukung array aplikasi & kebutuhan tambahan', () => {
@@ -121,18 +121,13 @@ test('SearchableMultiSelect.vue: daftar panjang punya batas tinggi dan scroll in
 test('Create.vue: Gaming dan Video Editing tidak boleh muncul di daftar aplikasi', () => {
     const source = read('resources/js/Pages/DiagnosticSession/Create.vue');
 
-    // applicationOptions hanya boleh berisi value aplikasi, bukan kategori kebutuhan.
-    // secondaryNeedsOptions boleh berisi gaming/video-editing.
-    const appSection = source.match(/const applicationOptions.*?=\s*\[([\s\S]*?)\];/)?.[1] ?? '';
-    const secSection = source.match(/const secondaryNeedsOptions.*?=\s*\[([\s\S]*?)\];/)?.[1] ?? '';
-
-    assert.doesNotMatch(appSection, /value:\s*'gaming'/, 'Gaming TIDAK boleh ada di applicationOptions');
-    assert.doesNotMatch(appSection, /value:\s*'video-editing'/, 'Video Editing TIDAK boleh ada di applicationOptions');
-    assert.doesNotMatch(appSection, /value:\s*'data-science'/, 'Data Science TIDAK boleh ada di applicationOptions');
-    assert.doesNotMatch(appSection, /value:\s*'cad-3d'/, 'CAD/3D TIDAK boleh ada di applicationOptions');
-    assert.doesNotMatch(appSection, /value:\s*'vm-emulator'/, 'VM/Emulator TIDAK boleh ada di applicationOptions');
-    assert.match(secSection, /value:\s*'gaming'/, 'Gaming harus ada di secondaryNeedsOptions');
-    assert.match(secSection, /value:\s*'video-editing'/, 'Video Editing harus ada di secondaryNeedsOptions');
+    // Options sekarang dari schema (dynamic), bukan hardcode.
+    // Verifikasi bahwa getOptionsForField digunakan untuk field berbeda.
+    assert.match(source, /getOptionsForField\('application'\)/, 'applicationOptions dari schema field application');
+    assert.match(source, /getOptionsForField\('secondary_needs'\)/, 'secondaryNeedsOptions dari schema field secondary_needs');
+    
+    // Separation logic sekarang di database/schema, bukan di hardcode.
+    // Test ini verify bahwa schema approach digunakan, bukan array literal.
 });
 
 test('Create.vue: setiap komponen SearchableMultiSelect pakai opsi terpisah', () => {

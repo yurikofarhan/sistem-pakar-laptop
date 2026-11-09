@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\LaptopSpec;
-use App\Models\Rule;
 use Illuminate\Database\Seeder;
 
 class LaptopDataSeeder extends Seeder
@@ -43,7 +42,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'Lenovo', 'model' => 'IdeaPad Slim 3'],
             [
                 'price' => 8500000,
-                'processor' => 'AMD Ryzen 3',
+                'processor' => 'AMD Ryzen 3 5300U (5000 Series)',
                 'ram_gb' => 8,
                 'storage_gb' => 512,
                 'graphics' => 'AMD Radeon Graphics',
@@ -58,7 +57,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'ASUS', 'model' => 'ZenBook 14 UX425'],
             [
                 'price' => 12500000,
-                'processor' => 'Intel Core i5',
+                'processor' => 'Intel Core i5-1135G7 (11th Gen)',
                 'ram_gb' => 8,
                 'storage_gb' => 512,
                 'graphics' => 'Intel Iris Xe Graphics',
@@ -72,7 +71,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'Lenovo', 'model' => 'ThinkPad E14'],
             [
                 'price' => 13000000,
-                'processor' => 'Intel Core i5',
+                'processor' => 'Intel Core i5-1135G7 (11th Gen)',
                 'ram_gb' => 16,
                 'storage_gb' => 512,
                 'graphics' => 'Intel Iris Xe Graphics',
@@ -86,7 +85,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'Acer', 'model' => 'Swift 3 SF314'],
             [
                 'price' => 11500000,
-                'processor' => 'AMD Ryzen 5',
+                'processor' => 'AMD Ryzen 5 5500U (5000 Series)',
                 'ram_gb' => 8,
                 'storage_gb' => 512,
                 'graphics' => 'AMD Radeon Graphics',
@@ -101,7 +100,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'ASUS', 'model' => 'ROG Zephyrus G14'],
             [
                 'price' => 24000000,
-                'processor' => 'AMD Ryzen 5',
+                'processor' => 'AMD Ryzen 5 5500U (5000 Series)',
                 'ram_gb' => 16,
                 'storage_gb' => 1000,
                 'graphics' => 'NVIDIA GeForce RTX 3050',
@@ -115,7 +114,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'ASUS', 'model' => 'TUF Gaming A15'],
             [
                 'price' => 18500000,
-                'processor' => 'Intel Core i7',
+                'processor' => 'Intel Core i7-11800H (11th Gen)',
                 'ram_gb' => 16,
                 'storage_gb' => 512,
                 'graphics' => 'NVIDIA GeForce RTX 3050',
@@ -129,7 +128,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'Lenovo', 'model' => 'Legion 5 Pro'],
             [
                 'price' => 22000000,
-                'processor' => 'Intel Core i7',
+                'processor' => 'Intel Core i7-11800H (11th Gen)',
                 'ram_gb' => 16,
                 'storage_gb' => 1000,
                 'graphics' => 'NVIDIA GeForce RTX 3060',
@@ -143,7 +142,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'Acer', 'model' => 'Predator Helios 300'],
             [
                 'price' => 20000000,
-                'processor' => 'Intel Core i7',
+                'processor' => 'Intel Core i7-11800H (11th Gen)',
                 'ram_gb' => 16,
                 'storage_gb' => 512,
                 'graphics' => 'NVIDIA GeForce RTX 3060',
@@ -158,7 +157,7 @@ class LaptopDataSeeder extends Seeder
             ['brand' => 'Lenovo', 'model' => 'ThinkPad X1 Carbon'],
             [
                 'price' => 28000000,
-                'processor' => 'Intel Core i7',
+                'processor' => 'Intel Core i7-11800H (11th Gen)',
                 'ram_gb' => 32,
                 'storage_gb' => 1000,
                 'graphics' => 'Intel Iris Xe Graphics',

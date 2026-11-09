@@ -1,4 +1,4 @@
-<template>
+﻿<template>
     <AppLayout>
         <!-- Hero -->
         <section class="relative overflow-hidden bg-white dark:bg-[#102a43]">

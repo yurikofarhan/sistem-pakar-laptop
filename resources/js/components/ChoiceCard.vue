@@ -9,7 +9,7 @@
             @change="emit('update:modelValue', value)"
         />
         <div
-            class="p-4 rounded-xl border cursor-pointer transition-colors
+            class="flex min-h-20 h-full p-4 rounded-xl border cursor-pointer transition-colors
                 border-line bg-surface
                 hover:border-primary/60
                 peer-checked:border-primary peer-checked:bg-primary-soft

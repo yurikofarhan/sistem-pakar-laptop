@@ -43,21 +43,56 @@
                 <p v-if="!collapsed" class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
                     Menu Utama
                 </p>
-                <Link
-                    v-for="item in menu"
-                    :key="item.label"
-                    :href="item.href"
-                    class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
-                    :class="isActive(item)
-                        ? 'bg-primary-soft text-primary'
-                        : 'text-ink-soft hover:bg-canvas hover:text-ink dark:hover:bg-[#334e68]'"
-                    :title="collapsed ? item.label : undefined"
-                >
-                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path v-for="(d, index) in item.icon" :key="index" :d="d" />
-                    </svg>
-                    <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
-                </Link>
+                <template v-for="item in menu" :key="item.label">
+                    <div v-if="item.children" class="space-y-1">
+                        <button
+                            type="button"
+                            class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors"
+                            :class="isGuideSectionActive
+                                ? 'bg-primary-soft text-primary'
+                                : 'text-ink-soft hover:bg-canvas hover:text-ink dark:hover:bg-[#334e68]'"
+                            :aria-expanded="guideOpen"
+                            :title="collapsed ? item.label : undefined"
+                            @click="guideOpen = !guideOpen"
+                        >
+                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path v-for="(d, index) in item.icon" :key="index" :d="d" />
+                            </svg>
+                            <span v-if="!collapsed" class="flex-1 truncate">{{ item.label }}</span>
+                            <svg v-if="!collapsed" class="h-4 w-4 transition-transform" :class="guideOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </button>
+                        <div v-if="guideOpen && !collapsed" class="ml-5 space-y-1 border-l border-line pl-3">
+                            <Link
+                                v-for="child in item.children"
+                                :key="child.label"
+                                :href="child.href"
+                                class="block rounded-lg px-3 py-2 text-sm transition-colors"
+                                :class="isActive(child)
+                                    ? 'bg-primary-soft text-primary font-semibold'
+                                    : 'text-ink-soft hover:bg-canvas hover:text-ink dark:hover:bg-[#334e68]'"
+                                @click="mobileOpen = false"
+                            >
+                                {{ child.label }}
+                            </Link>
+                        </div>
+                    </div>
+                    <Link
+                        v-else
+                        :href="item.href"
+                        :class="isActive(item)
+                            ? 'bg-primary-soft text-primary'
+                            : 'text-ink-soft hover:bg-canvas hover:text-ink dark:hover:bg-[#334e68]'"
+                        class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+                        :title="collapsed ? item.label : undefined"
+                    >
+                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path v-for="(d, index) in item.icon" :key="index" :d="d" />
+                        </svg>
+                        <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
+                    </Link>
+                </template>
             </nav>
 
             <!-- Footer sidebar -->
@@ -165,12 +200,20 @@ interface AuthUser {
     can_access_teknisi?: boolean;
 }
 
-interface MenuItem {
+interface MenuChild {
     label: string;
     href: string;
+    match: string;
+    exact?: boolean;
+}
+
+interface MenuItem {
+    label: string;
+    href?: string;
     icon: string[];
     match: string;
     exact?: boolean;
+    children?: MenuChild[];
 }
 
 const page = usePage();
@@ -178,6 +221,7 @@ const mobileOpen = ref(false);
 const profileOpen = ref(false);
 const profileRef = ref<HTMLElement | null>(null);
 const collapsed = ref(false);
+const guideOpen = ref(['/admin/access-guide', '/admin/laptop-guide', '/admin/rule-guide', '/admin/consultation-guide'].some((path) => page.url.startsWith(path)));
 
 const user = computed(() => (page.props.auth?.user as AuthUser | null) ?? null);
 const isTeknisiPanel = computed(() => page.url.startsWith('/teknisi'));
@@ -197,31 +241,53 @@ const initials = computed(() =>
 const adminMenu: MenuItem[] = [
     { label: 'Dashboard', href: route('dashboard'), match: '/admin', exact: true, icon: ['M3 12h7V3H3v9Z', 'M14 21h7v-9h-7v9Z', 'M14 3h7v6h-7V3Z', 'M3 21h7v-6H3v6Z'] },
     { label: 'Spesifikasi Laptop', href: route('admin.laptops.index'), match: '/admin/laptops', icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'] },
-    { label: 'Rule (Knowledge Base)', href: route('admin.rules.index'), match: '/admin/rules', icon: ['M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2', 'M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2', 'M9 12h6M9 16h6'] },
+    { label: 'Verifikasi Spesifikasi', href: route('admin.verifications.index'), match: '/admin/verifications', icon: ['M9 12l2 2 4-4', 'M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z'] },
+    { label: 'Kelola Pertanyaan', href: route('admin.questions.index'), match: '/admin/questions', icon: ['M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'] },
+    { label: 'Manajemen Aturan', href: route('admin.rules.index'), match: '/admin/rules', icon: ['M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2', 'M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2', 'M9 12h6M9 16h6'] },
     { label: 'Simulasi Forward Chaining', href: route('admin.simulation.index'), match: '/admin/simulation', icon: ['M13 2 3 14h7l-1 8 10-12h-7l1-8Z'] },
     { label: 'Validasi Knowledge Base', href: route('admin.kb-validation.index'), match: '/admin/kb-validation', icon: ['M9 12l2 2 4-4', 'M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z'] },
     { label: 'Riwayat Diagnosis', href: route('admin.sessions.index'), match: '/admin/sessions', icon: ['M12 8v4l3 3', 'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Z'] },
     { label: 'Manajemen Pengguna', href: route('admin.users.index'), match: '/admin/users', icon: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'] },
-    { label: 'Panduan Hak Akses', href: route('admin.access-guide'), match: '/admin/access-guide', icon: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z', 'M9 12l2 2 4-4'] },
+    {
+        label: 'Panduan',
+        href: route('admin.access-guide'),
+        match: '/admin/access-guide',
+        icon: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z', 'M9 12l2 2 4-4'],
+        children: [
+            { label: 'Panduan Hak Akses', href: route('admin.access-guide'), match: '/admin/access-guide' },
+            { label: 'Panduan Pengelolaan Laptop', href: route('admin.laptop-guide'), match: '/admin/laptop-guide' },
+            { label: 'Panduan Rule & Validasi', href: route('admin.rule-guide'), match: '/admin/rule-guide' },
+            { label: 'Panduan Konsultasi', href: route('admin.consultation-guide'), match: '/admin/consultation-guide' },
+        ],
+    },
 ];
 
 const teknisiMenu: MenuItem[] = [
     { label: 'Dashboard', href: route('teknisi.dashboard'), match: '/teknisi', exact: true, icon: ['M3 12h7V3H3v9Z', 'M14 21h7v-9h-7v9Z', 'M14 3h7v6h-7V3Z', 'M3 21h7v-6H3v6Z'] },
     { label: 'Spesifikasi Laptop', href: route('teknisi.laptops.index'), match: '/teknisi/laptops', icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'] },
     { label: 'Pengajuan Verifikasi', href: route('teknisi.submissions.index'), match: '/teknisi/submissions', icon: ['M12 5v14M5 12h14'] },
-    { label: 'Verifikasi Spesifikasi', href: route('teknisi.verifications.index'), match: '/teknisi/verifications', exact: true, icon: ['M9 12l2 2 4-4', 'M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z'] },
-    { label: 'Riwayat Verifikasi', href: route('teknisi.verifications.history'), match: '/teknisi/verification-history', icon: ['M3 3v5h5', 'M3.05 13A9 9 0 1 0 6 5.3L3 8', 'M12 7v5l3 2'] },
+    { label: 'Riwayat Pengajuan', href: route('teknisi.verifications.history'), match: '/teknisi/verification-history', icon: ['M3 3v5h5', 'M3.05 13A9 9 0 1 0 6 5.3L3 8', 'M12 7v5l3 2'] },
+    { label: 'Panduan', href: route('teknisi.guide'), match: '/teknisi/guide', icon: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20', 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z'] },
 ];
 
 const menu = computed(() => (isTeknisiPanel.value ? teknisiMenu : adminMenu));
 
-const isActive = (item: MenuItem): boolean => {
+const isActive = (item: MenuChild | MenuItem): boolean => {
     if (item.exact) return page.url === item.match;
     return page.url.startsWith(item.match);
 };
 
+const isGuideSectionActive = computed(() =>
+    adminMenu.find((item) => item.children)?.children?.some((child) => isActive(child)) ?? false
+);
+
 const pageTitle = computed(() => {
-    const current = menu.value.find((item) => isActive(item));
+    const current = menu.value.find((item) =>
+        item.children ? item.children.some((child) => isActive(child)) : isActive(item)
+    );
+    if (current?.children) {
+        return current.children.find((child) => isActive(child))?.label ?? current.label;
+    }
     return current?.label ?? panelLabel.value;
 });
 
@@ -247,5 +313,8 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
 watch(() => page.url, () => {
     mobileOpen.value = false;
     profileOpen.value = false;
+    if (isGuideSectionActive.value) {
+        guideOpen.value = true;
+    }
 });
 </script>

@@ -4,8 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\LaptopSpec;
 use App\Models\Rule;
-use App\Models\RuleCondition;
-use App\Models\RuleConclusion;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -83,12 +81,12 @@ class ExampleDataSeeder extends Seeder
         );
 
         $rule3->conditions()->firstOrCreate(
-            ['fact_key' => 'usage', 'operator' => 'eq'],
+            ['fact_key' => 'usage', 'operator' => 'equals'],
             ['expected_value' => 'kuliah']
         );
 
         $rule3->conditions()->firstOrCreate(
-            ['fact_key' => 'ram_gb', 'operator' => 'gte'],
+            ['fact_key' => 'ram_gb', 'operator' => 'greater_than_or_equal'],
             ['expected_value' => 8]
         );
 
@@ -103,7 +101,7 @@ class ExampleDataSeeder extends Seeder
         );
 
         $rule4->conditions()->firstOrCreate(
-            ['fact_key' => 'usage', 'operator' => 'eq'],
+            ['fact_key' => 'usage', 'operator' => 'equals'],
             ['expected_value' => 'business']
         );
 

@@ -43,7 +43,7 @@
                         <span class="text-xs font-semibold text-ink">{{ day.count }}</span>
                         <div class="flex w-full flex-1 items-end">
                             <div
-                                class="w-full rounded-t-lg bg-primary/80 transition-all"
+                                class="w-full rounded-t-lg bg-primary transition-all hover:bg-primary-hover"
                                 :style="{ height: barHeight(day.count) }"
                                 :title="`${day.date}: ${day.count} diagnosis`"
                             ></div>
@@ -201,7 +201,12 @@ const cards = computed(() => [
 const totalActivity = computed(() => props.activity.reduce((sum, day) => sum + day.count, 0));
 const maxActivity = computed(() => Math.max(1, ...props.activity.map((day) => day.count)));
 
-const barHeight = (count: number) => `${Math.max(6, (count / maxActivity.value) * 100)}%`;
+const barHeight = (count: number) => {
+    if (count === 0) return '2px'; // Minimal visible
+    const containerHeight = 192; // h-48 = 192px
+    const heightPx = Math.max(12, (count / maxActivity.value) * containerHeight);
+    return `${heightPx}px`;
+};
 
 const specRows = computed(() => [
     { label: 'Verified', value: props.specStatus.verified, color: 'bg-green-500' },

@@ -7,6 +7,12 @@
 .phpunit.result.cache
 /.codex
 /.cursor/
+/.agents/
+/.claude/
+/.kiro/
+/.mcp.json
+/boost.json
+/opencode.json
 /docs
 /.idea
 /.nova
