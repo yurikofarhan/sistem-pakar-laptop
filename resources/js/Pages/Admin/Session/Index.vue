@@ -1,16 +1,7 @@
 <template>
     <AdminLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center justify-between mb-8">
-                <div>
-                    <h1 class="text-3xl font-bold text-ink">
-                        Riwayat Diagnosis
-                    </h1>
-                    <p class="text-ink-soft mt-1">
-                        {{ sessions.total }} sesi diagnosis dari seluruh pengguna.
-                    </p>
-                </div>
-            </div>
+        <div>
+            <PageHeader title="Riwayat Diagnosis" :subtitle="`${sessions.total} sesi diagnosis dari seluruh pengguna.`" />
 
             <!-- Pencarian + filter status (debounce 300ms) -->
             <div class="mb-6">
@@ -120,6 +111,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import Button from '@/components/Button.vue';
 import Card from '@/components/Card.vue';
 import EmptyState from '@/components/EmptyState.vue';

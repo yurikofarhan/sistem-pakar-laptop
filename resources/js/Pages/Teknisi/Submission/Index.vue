@@ -29,7 +29,14 @@
                             </td>
                             <td class="px-6 py-4 text-sm text-ink-soft">{{ formatDate(spec.created_at) }}</td>
                             <td class="px-6 py-4 text-right">
-                                <Link :href="route('teknisi.laptops.edit', spec.id)" class="text-sm font-semibold text-primary hover:underline">Edit</Link>
+                                <Link
+                                    v-if="spec.verification_status === 'rejected'"
+                                    :href="route('teknisi.laptops.edit', spec.id)"
+                                    class="text-sm font-semibold text-primary hover:underline"
+                                >
+                                    Perbaiki & Ajukan Ulang
+                                </Link>
+                                <span v-else class="text-xs text-muted">Tidak ada tindakan</span>
                             </td>
                         </tr>
                     </tbody>

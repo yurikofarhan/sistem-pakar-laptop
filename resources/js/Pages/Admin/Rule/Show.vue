@@ -1,30 +1,23 @@
 <template>
     <AdminLayout>
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center justify-between mb-8">
-                <div class="flex items-center">
-                    <inertia-link
+        <div>
+            <PageHeader :title="rule.name" :subtitle="rule.description || undefined">
+                <template #actions>
+                    <Link
                         :href="route('admin.rules.index')"
-                        class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 mr-4"
+                        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
-                        ← Kembali
-                    </inertia-link>
-                    <div>
-                        <h1 class="text-3xl font-bold text-ink">
-                            {{ rule.name }}
-                        </h1>
-                        <p v-if="rule.description" class="text-ink-soft mt-1">
-                            {{ rule.description }}
-                        </p>
-                    </div>
-                </div>
-                <inertia-link
-                    :href="route('admin.rules.edit', rule.id)"
-                    class="inline-flex items-center px-4 py-2 bg-yellow-600 text-white font-medium rounded-lg hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 transition-colors"
-                >
-                    Edit
-                </inertia-link>
-            </div>
+                        <span aria-hidden="true">←</span>
+                        Kembali ke daftar
+                    </Link>
+                    <Link
+                        :href="route('admin.rules.edit', rule.id)"
+                        class="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        Edit
+                    </Link>
+                </template>
+            </PageHeader>
 
             <div class="space-y-6">
                 <!-- Rule Metadata -->
@@ -121,7 +114,9 @@
 </template>
 
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { route } from '@/route';
 
 interface Condition {

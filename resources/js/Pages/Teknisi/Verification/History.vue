@@ -1,6 +1,6 @@
 <template>
     <AdminLayout>
-        <PageHeader title="Riwayat Verifikasi" subtitle="Jejak pengajuan dan peninjauan yang melibatkan akun Anda." />
+        <PageHeader title="Riwayat Pengajuan" subtitle="Status dan catatan admin untuk spesifikasi yang Anda ajukan." />
 
         <Card v-if="verifications.data.length" :padded="false">
             <div class="table-scroll">
@@ -36,7 +36,7 @@
             </div>
         </Card>
 
-        <EmptyState v-else title="Belum Ada Riwayat" description="Riwayat akan muncul setelah ada pengajuan atau peninjauan." />
+        <EmptyState v-else title="Belum Ada Pengajuan" description="Riwayat status dan catatan admin akan muncul setelah Anda mengajukan spesifikasi." />
     </AdminLayout>
 </template>
 

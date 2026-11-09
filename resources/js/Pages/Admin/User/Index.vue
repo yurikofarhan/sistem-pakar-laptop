@@ -1,10 +1,16 @@
 <template>
     <AdminLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <PageHeader
-                title="Manajemen Pengguna"
-                :subtitle="`${users.total} pengguna terdaftar.`"
-            />
+        <div>
+            <PageHeader title="Manajemen Pengguna" :subtitle="`${users.total} pengguna terdaftar.`">
+                <template #actions>
+                    <Link
+                        href="/admin/users/create"
+                        class="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        + Buat Akun
+                    </Link>
+                </template>
+            </PageHeader>
 
             <!-- Search + filter role (debounce pencarian 300ms) -->
             <div class="mb-6">

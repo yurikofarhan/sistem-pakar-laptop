@@ -1,8 +1,9 @@
 <template>
     <AdminLayout>
-        <PageHeader title="Simulasi Forward Chaining" subtitle="Uji fakta dan lihat rule yang terpicu tanpa menyimpan diagnosis." />
+        <div class="w-full">
+            <PageHeader title="Simulasi Forward Chaining" subtitle="Uji fakta dan lihat rule yang terpicu tanpa menyimpan diagnosis." />
 
-        <div class="grid gap-6 xl:grid-cols-2">
+            <div class="grid gap-6 xl:grid-cols-2">
             <!-- Input facts -->
             <Card>
                 <h2 class="text-base font-semibold text-ink">Fakta Input</h2>
@@ -89,6 +90,7 @@
                     <h2 class="text-base font-semibold text-ink">Final Facts</h2>
                     <pre class="mt-3 max-h-64 overflow-auto rounded-xl bg-navy p-4 text-xs text-[#F0F4F8]">{{ prettyFinalFacts }}</pre>
                 </Card>
+            </div>
             </div>
         </div>
     </AdminLayout>

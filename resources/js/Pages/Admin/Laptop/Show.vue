@@ -1,27 +1,27 @@
 <template>
     <AdminLayout>
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center justify-between mb-8">
-                <div class="flex items-center">
-                    <inertia-link
-                        :href="route('admin.laptops.index')"
-                        class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 mr-4"
-                    >
-                        ← Kembali
-                    </inertia-link>
-                    <h1 class="text-3xl font-bold text-ink">
-                        Detail Laptop
-                    </h1>
-                </div>
-                <inertia-link
-                    :href="route('admin.laptops.edit', spec.id)"
-                    class="inline-flex items-center px-4 py-2 bg-yellow-600 text-white font-medium rounded-lg hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 transition-colors"
-                >
-                    Edit
-                </inertia-link>
-            </div>
+        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+            <PageHeader title="Detail Laptop" :subtitle="`${spec.brand} ${spec.model}`">
+                <template #actions>
+                    <div class="flex items-center gap-3">
+                        <Link
+                            :href="route('admin.laptops.index')"
+                            class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                        >
+                            <span aria-hidden="true">←</span>
+                            Kembali ke daftar
+                        </Link>
+                        <Link
+                            :href="route('admin.laptops.edit', spec.id)"
+                            class="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                        >
+                            Edit
+                        </Link>
+                    </div>
+                </template>
+            </PageHeader>
 
-            <div class="bg-surface rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
                 <div class="px-6 py-4 border-b border-line">
                     <div class="flex items-center justify-between">
                         <div>
@@ -89,7 +89,9 @@
 </template>
 
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { route } from '@/route';
 import { formatRupiah } from '@/utils/format';
 

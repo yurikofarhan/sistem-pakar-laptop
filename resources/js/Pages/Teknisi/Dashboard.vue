@@ -112,9 +112,9 @@ const cards = computed(() => [
         icon: ['M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z', 'M9 12l2 2 4-4'],
     },
     {
-        label: 'Menunggu',
+        label: 'Perlu Persetujuan Admin',
         value: props.stats.pending,
-        hint: 'Seluruh pengajuan pending.',
+        hint: 'Menunggu admin meninjau pengajuan.',
         tone: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
         icon: ['M12 8v4l3 3', 'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Z'],
     },

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DiagnosticSession;
 use App\Models\LaptopSpec;
 use App\Models\User;
+use App\Services\ForwardChainingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -57,7 +58,11 @@ class TeknisiRoleTest extends TestCase
             ->assertOk();
 
         $this->actingAs($teknisi)
-            ->get(route('teknisi.verifications.index'))
+            ->get(route('admin.verifications.index'))
+            ->assertForbidden();
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.verifications.index'))
             ->assertOk();
 
         $this->actingAs($teknisi)
@@ -115,7 +120,7 @@ class TeknisiRoleTest extends TestCase
         $spec = LaptopSpec::where('model', 'Aspire Pending')->first();
         $this->assertSame('pending', $spec->verification_status);
 
-        $service = new \App\Services\ForwardChainingService();
+        $service = new ForwardChainingService;
         $session = DiagnosticSession::factory()->create(['input_facts' => ['usage' => 'kuliah']]);
 
         $candidates = $service->generateRecommendations($session);
@@ -136,8 +141,16 @@ class TeknisiRoleTest extends TestCase
         ]);
 
         $this->actingAs($teknisi)
-            ->patch(route('teknisi.verifications.approve', $spec->id))
+            ->patch(route('admin.verifications.approve', $spec->id))
             ->assertForbidden();
+
+        $this->actingAs($teknisi)
+            ->patch(route('admin.verifications.reject', $spec->id), ['note' => 'Tidak sesuai'])
+            ->assertForbidden();
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.verifications.index'))
+            ->assertOk();
 
         $this->assertSame('pending', $spec->fresh()->verification_status);
     }
@@ -151,29 +164,35 @@ class TeknisiRoleTest extends TestCase
             'submitted_by' => $other->id,
         ]);
 
-        $this->actingAs($teknisi)
-            ->patch(route('teknisi.verifications.reject', $spec->id), ['note' => ''])
+        $admin = $this->admin();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.verifications.reject', $spec->id), ['note' => ''])
             ->assertSessionHasErrors('note');
     }
 
-    public function test_teknisi_dapat_menyetujui_pengajuan_teknisi_lain(): void
+    public function test_hanya_admin_dapat_menyetujui_pengajuan(): void
     {
+        $admin = $this->admin();
         $teknisi = $this->teknisi();
-        $other = $this->teknisi();
         $spec = LaptopSpec::factory()->create([
             'verification_status' => 'pending',
-            'submitted_by' => $other->id,
+            'submitted_by' => $teknisi->id,
         ]);
 
-        $this->actingAs($teknisi)
-            ->patch(route('teknisi.verifications.approve', $spec->id), ['note' => 'OK'])
+        $this->actingAs($this->teknisi())
+            ->patch(route('admin.verifications.approve', $spec->id), ['note' => 'OK'])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.verifications.approve', $spec->id), ['note' => 'OK'])
             ->assertRedirect();
 
         $this->assertSame('verified', $spec->fresh()->verification_status);
-        $this->assertSame($teknisi->id, $spec->fresh()->verified_by);
+        $this->assertSame($admin->id, $spec->fresh()->verified_by);
         $this->assertDatabaseHas('laptop_verifications', [
             'laptop_spec_id' => $spec->id,
-            'reviewed_by' => $teknisi->id,
+            'reviewed_by' => $admin->id,
             'status' => 'approved',
             'note' => 'OK',
         ]);
@@ -204,6 +223,43 @@ class TeknisiRoleTest extends TestCase
                 'weight_kg' => 1.5,
             ])
             ->assertForbidden();
+    }
+
+    public function test_pengajuan_ditolak_dapat_diedit_dan_diajukan_ulang(): void
+    {
+        $teknisi = $this->teknisi();
+        $spec = LaptopSpec::factory()->create([
+            'verification_status' => 'rejected',
+            'verification_note' => 'Periksa kembali harga.',
+            'submitted_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($teknisi)
+            ->put(route('teknisi.laptops.update', $spec->id), [
+                'brand' => $spec->brand,
+                'model' => $spec->model,
+                'price' => 12000000,
+                'processor' => 'Intel Core i5',
+                'ram_gb' => 16,
+                'storage_gb' => 512,
+                'graphics' => 'Intel Iris',
+                'weight_kg' => 1.6,
+            ])
+            ->assertRedirect(route('teknisi.submissions.index'));
+
+        $this->assertDatabaseHas('laptop_specs', [
+            'id' => $spec->id,
+            'verification_status' => 'pending',
+            'verified_by' => null,
+            'verified_at' => null,
+            'verification_note' => null,
+        ]);
+
+        $this->assertDatabaseHas('laptop_verifications', [
+            'laptop_spec_id' => $spec->id,
+            'submitted_by' => $teknisi->id,
+            'status' => 'pending',
+        ]);
     }
 
     public function test_admin_menyimpan_spesifikasi_langsung_verified(): void

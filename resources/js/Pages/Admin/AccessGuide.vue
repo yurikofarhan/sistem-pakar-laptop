@@ -56,14 +56,14 @@ const rows = [
     { label: 'Melihat riwayat diagnosis pribadi', allowed: [true, false, true] },
     { label: 'Menambah & mengubah spesifikasi laptop', allowed: [true, true, false] },
     { label: 'Mengajukan verifikasi spesifikasi', allowed: [true, true, false] },
-    { label: 'Memverifikasi pengajuan teknisi lain', allowed: [true, true, false] },
-    { label: 'Menyetujui pengajuan sendiri', allowed: [true, false, false] },
+    { label: 'Melihat status dan catatan pengajuan sendiri', allowed: [true, true, false] },
+    { label: 'Menyetujui atau menolak pengajuan spesifikasi', allowed: [true, false, false] },
     { label: 'Menjalankan konsultasi', allowed: [true, true, true] },
 ];
 
 const roleNotes = [
-    { name: 'Admin', description: 'Akses penuh ke panel admin, knowledge base, pengguna, serta verifikasi spesifikasi.' },
-    { name: 'Teknisi', description: 'Mengelola spesifikasi dan memverifikasi pengajuan teknisi lain. Tidak dapat meninjau pengajuan sendiri.' },
+    { name: 'Admin', description: 'Akses penuh ke panel admin, knowledge base, pengguna, serta menyetujui atau menolak pengajuan spesifikasi teknisi.' },
+    { name: 'Teknisi', description: 'Mengajukan spesifikasi laptop, melihat status dan catatan admin, lalu memperbaiki dan mengajukan ulang data yang ditolak. Tidak dapat menyetujui atau menolak pengajuan.' },
     { name: 'Mahasiswa', description: 'Menjalankan konsultasi dan hanya dapat mengakses riwayat diagnosis miliknya sendiri.' },
 ];
 </script>

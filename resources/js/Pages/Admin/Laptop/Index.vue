@@ -1,6 +1,6 @@
 <template>
     <AdminLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="w-full">
             <PageHeader title="Manajemen Laptop" :subtitle="`${specs.total} laptop terdaftar.`">
                 <template #actions>
                     <Button :href="route('admin.laptops.create')" variant="primary">

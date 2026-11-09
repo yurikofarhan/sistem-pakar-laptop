@@ -1,26 +1,16 @@
 <template>
     <AdminLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center justify-between mb-8">
-                <div>
-                    <h1 class="text-3xl font-bold text-ink">
-                        Manajemen Aturan
-                    </h1>
-                    <p class="text-ink-soft mt-1">
-                        {{ rules.total }} aturan terdaftar dalam basis pengetahuan.
-                    </p>
-                </div>
-                <inertia-link
-                    :href="route('admin.rules.create')"
-                    class="inline-flex items-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
-                >
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                    </svg>
-                    Tambah Aturan
-                </inertia-link>
-            </div>
-
+        <div>
+            <PageHeader title="Manajemen Aturan" :subtitle="`Kelola aturan Knowledge Base. ${rules.total} aturan terdaftar.`">
+                <template #actions>
+                    <Link
+                        :href="route('admin.rules.create')"
+                        class="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        + Tambah Aturan
+                    </Link>
+                </template>
+            </PageHeader>
             <!-- Filters (debounce pencarian 300ms) -->
             <div class="mb-6">
                 <form @submit.prevent="applySearchNow" class="flex flex-col gap-3 sm:flex-row">
@@ -38,10 +28,7 @@
                         :options="statusOptions"
                     />
                     <Button type="submit" variant="secondary">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                        </svg>
-                        Filter
+                        Cari
                     </Button>
                 </form>
             </div>
@@ -210,9 +197,10 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import Button from '@/components/Button.vue';
 import Pagination from '@/components/Pagination.vue';
 import SelectInput from '@/components/SelectInput.vue';

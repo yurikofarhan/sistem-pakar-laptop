@@ -1,6 +1,6 @@
 <template>
     <AdminLayout>
-        <PageHeader title="Verifikasi Spesifikasi" subtitle="Tinjau pengajuan teknisi lain. Anda tidak dapat meninjau pengajuan sendiri." />
+        <PageHeader title="Verifikasi Spesifikasi" subtitle="Tinjau pengajuan laptop dari teknisi. Persetujuan hanya dapat dilakukan admin." />
 
         <Card v-if="specs.data.length" :padded="false">
             <ul class="divide-y divide-line">
@@ -24,10 +24,9 @@
                             </dl>
                         </div>
 
-                        <div class="flex shrink-0 flex-wrap gap-2">
-                            <Button variant="primary" @click="openApprove(spec)">Setujui</Button>
-                            <Button variant="danger" @click="openReject(spec)">Tolak</Button>
-                        </div>
+                        <p class="shrink-0 text-sm font-medium text-amber-700 dark:text-amber-300">
+                            Menunggu persetujuan admin
+                        </p>
                     </div>
                 </li>
             </ul>
@@ -147,7 +146,7 @@ const closeModal = () => {
 const approve = () => {
     if (!approveTarget.value) return;
     processing.value = true;
-    router.patch(route('teknisi.verifications.approve', approveTarget.value.id), { note: note.value || null }, {
+    router.patch(route('admin.verifications.approve', approveTarget.value.id), { note: note.value || null }, {
         preserveScroll: true,
         onFinish: () => {
             processing.value = false;
@@ -164,7 +163,7 @@ const reject = () => {
     }
     noteError.value = '';
     processing.value = true;
-    router.patch(route('teknisi.verifications.reject', rejectTarget.value.id), { note: note.value }, {
+    router.patch(route('admin.verifications.reject', rejectTarget.value.id), { note: note.value }, {
         preserveScroll: true,
         onFinish: () => {
             processing.value = false;

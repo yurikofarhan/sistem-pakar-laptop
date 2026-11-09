@@ -1,22 +1,20 @@
 <template>
     <AdminLayout>
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center justify-between mb-8">
-                <div class="flex items-center">
-                    <inertia-link
+        <div>
+            <PageHeader title="Detail Diagnosis" subtitle="Informasi sesi konsultasi, hasil inferensi, dan rekomendasi.">
+                <template #actions>
+                    <StatusBadge :variant="statusVariant(session.status)">
+                        {{ session.status }}
+                    </StatusBadge>
+                    <Link
                         :href="route('admin.sessions.index')"
-                        class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 mr-4"
+                        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
-                        ← Kembali
-                    </inertia-link>
-                    <h1 class="text-3xl font-bold text-ink">
-                        Detail Diagnosis
-                    </h1>
-                </div>
-                <StatusBadge :variant="statusVariant(session.status)">
-                    {{ session.status }}
-                </StatusBadge>
-            </div>
+                        <span aria-hidden="true">←</span>
+                        Kembali ke riwayat
+                    </Link>
+                </template>
+            </PageHeader>
 
             <div class="space-y-6">
                 <!-- Pengguna & waktu -->
@@ -120,9 +118,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { route } from '@/route';
+import { Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Card from '@/components/Card.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
+import PageHeader from '@/components/PageHeader.vue';
 
 interface LaptopSpecLite {
     id: number;

@@ -2,7 +2,7 @@
     <AdminLayout>
         <PageHeader title="Tambah Spesifikasi" subtitle="Spesifikasi baru akan diajukan untuk diverifikasi teknisi lain.">
             <template #actions>
-                <Button :href="route('teknisi.laptops.index')" variant="secondary">Kembali</Button>
+                <Button :href="route('teknisi.laptops.index')" variant="secondary">← Kembali ke daftar</Button>
             </template>
         </PageHeader>
 

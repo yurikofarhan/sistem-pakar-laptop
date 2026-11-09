@@ -49,7 +49,50 @@ class KbValidationController extends Controller
         'rec_ram_gb',
         'rec_storage_gb',
         'rec_gpu',
+        'rec_weight_kg',
+        'rec_battery_wh',
         'laptop_category',
+        // Fact key lama / persyaratan katalog yang masih dipakai rule.
+        'processor',
+        'ram_gb',
+        'storage_gb',
+    ];
+
+    /** Kode kesimpulan yang dikonsumsi engine atau metadata yang sah. */
+    private const KNOWN_CONCLUSION_CODES = [
+        'rec_processor',
+        'rec_ram_gb',
+        'rec_storage_gb',
+        'rec_gpu',
+        'rec_weight_kg',
+        'rec_battery_wh',
+        'laptop_category',
+        'brand_preference',
+        'weight_preference',
+        // Kode demo/legacy (bukan kontrak engine utama).
+        'use_case',
+        'usage_target',
+        'ram_minimum',
+        'storage_minimum',
+        'battery_minimum',
+        'graphics_required',
+    ];
+
+    /** Nilai yang sah untuk kode kesimpulan kategorikal. */
+    private const CONCLUSION_VALUE_RULES = [
+        'rec_processor' => ['kelas-dasar', 'kelas-menengah', 'kelas-tinggi'],
+        'rec_gpu' => ['dedicated', 'integrated'],
+    ];
+
+    /** Kode kesimpulan yang nilainya harus numerik. */
+    private const NUMERIC_CONCLUSION_CODES = [
+        'rec_ram_gb',
+        'rec_storage_gb',
+        'rec_weight_kg',
+        'rec_battery_wh',
+        'ram_minimum',
+        'storage_minimum',
+        'battery_minimum',
     ];
 
     public function index()
@@ -77,6 +120,7 @@ class KbValidationController extends Controller
             }
 
             $signatureParts = [];
+            $conclusionParts = [];
 
             foreach ($rule->conditions as $condition) {
                 $key = $condition->fact_key;
@@ -85,6 +129,7 @@ class KbValidationController extends Controller
 
                 if (! is_string($key) || trim($key) === '') {
                     $ruleIssues[] = $this->issue('error', 'Condition memiliki fact key kosong.', $condition->id);
+
                     continue;
                 }
 
@@ -113,7 +158,49 @@ class KbValidationController extends Controller
                 $signatureParts[] = $key.'|'.$operator.'|'.json_encode($expected);
             }
 
+            // Validasi kesimpulan terhadap kontrak ForwardChainingService.
+            foreach ($rule->conclusions as $conclusion) {
+                $code = $conclusion->conclusion_code;
+                $value = $conclusion->conclusion_value;
+
+                if (! is_string($code) || trim($code) === '') {
+                    $ruleIssues[] = $this->issue('error', 'Kesimpulan memiliki conclusion_code kosong.', $conclusion->id);
+
+                    continue;
+                }
+
+                if (! in_array($code, self::KNOWN_CONCLUSION_CODES, true)) {
+                    $ruleIssues[] = $this->issue('warning', "Kode kesimpulan '{$code}' tidak dikonsumsi engine.", $conclusion->id);
+                }
+
+                if ($value === null || $value === '' || (is_array($value) && $value === [])) {
+                    $ruleIssues[] = $this->issue('error', "Kesimpulan '{$code}' tidak memiliki nilai.", $conclusion->id);
+
+                    continue;
+                }
+
+                if (isset(self::CONCLUSION_VALUE_RULES[$code])
+                    && ! in_array((string) $value, self::CONCLUSION_VALUE_RULES[$code], true)) {
+                    $allowed = implode(', ', self::CONCLUSION_VALUE_RULES[$code]);
+                    $ruleIssues[] = $this->issue('error', "Nilai '{$value}' tidak dikenal untuk '{$code}' (harus salah satu: {$allowed}).", $conclusion->id);
+                }
+
+                if (in_array($code, self::NUMERIC_CONCLUSION_CODES, true) && ! is_numeric($value)) {
+                    $ruleIssues[] = $this->issue('error', "Nilai '{$value}' untuk '{$code}' harus numerik.", $conclusion->id);
+                }
+
+                $conclusionParts[] = $code.'|'.json_encode($value);
+            }
+
+            // Signature mencakup kondisi DAN kesimpulan. Dua rule dengan kondisi
+            // sama tetapi kesimpulan berbeda BUKAN duplikat — keduanya
+            // menyumbang fakta berbeda.
             $signature = implode('&&', $signatureParts);
+            if ($conclusionParts !== []) {
+                // Urutan kesimpulan tidak relevan: samakan sebelum dibandingkan.
+                sort($conclusionParts);
+                $signature .= '=>'.implode('&&', $conclusionParts);
+            }
             if ($signature !== '') {
                 if (isset($signatures[$signature])) {
                     $ruleIssues[] = $this->issue('warning', "Kondisi identik dengan rule '{$signatures[$signature]}'.");
@@ -126,8 +213,19 @@ class KbValidationController extends Controller
                 $issues[] = [
                     'rule_id' => $rule->id,
                     'rule_name' => $rule->name,
+                    'description' => $rule->description,
                     'priority' => $rule->priority,
                     'is_active' => $rule->is_active,
+                    'conditions' => $rule->conditions->map(fn ($condition) => [
+                        'fact_key' => $condition->fact_key,
+                        'operator' => $condition->operator,
+                        'expected_value' => $condition->expected_value,
+                    ])->values(),
+                    'conclusions' => $rule->conclusions->map(fn ($conclusion) => [
+                        'conclusion_code' => $conclusion->conclusion_code,
+                        'conclusion_value' => $conclusion->conclusion_value,
+                        'confidence' => $conclusion->confidence,
+                    ])->values(),
                     'issues' => $ruleIssues,
                 ];
             }
@@ -145,6 +243,23 @@ class KbValidationController extends Controller
                 'info' => $allIssues->where('level', 'info')->count(),
             ],
             'issues' => $issues,
+            'rules' => $rules->map(fn ($rule) => [
+                'rule_id' => $rule->id,
+                'rule_name' => $rule->name,
+                'description' => $rule->description,
+                'priority' => $rule->priority,
+                'is_active' => $rule->is_active,
+                'conditions' => $rule->conditions->map(fn ($condition) => [
+                    'fact_key' => $condition->fact_key,
+                    'operator' => $condition->operator,
+                    'expected_value' => $condition->expected_value,
+                ])->values(),
+                'conclusions' => $rule->conclusions->map(fn ($conclusion) => [
+                    'conclusion_code' => $conclusion->conclusion_code,
+                    'conclusion_value' => $conclusion->conclusion_value,
+                    'confidence' => $conclusion->confidence,
+                ])->values(),
+            ])->values(),
         ]);
     }
 

@@ -53,7 +53,7 @@ class TeknisiController extends Controller
                 'verified' => LaptopSpec::where('submitted_by', $user->id)
                     ->where('verification_status', 'verified')->count(),
                 'need_review' => LaptopSpec::where('verification_status', 'pending')
-                    ->when(!$user->canAccessAdmin(), fn ($q) => $q->where('submitted_by', '!=', $user->id))
+                    ->when(! $user->canAccessAdmin(), fn ($q) => $q->where('submitted_by', '!=', $user->id))
                     ->count(),
             ],
             'recent' => LaptopSpec::with(['submittedBy:id,name'])
@@ -183,10 +183,11 @@ class TeknisiController extends Controller
     {
         $user = $request->user();
 
+        abort_unless($user->canAccessAdmin(), 403);
+
         $specs = LaptopSpec::query()
             ->with(['submittedBy:id,name'])
             ->where('verification_status', 'pending')
-            ->when(!$user->canAccessAdmin(), fn ($q) => $q->where('submitted_by', '!=', $user->id))
             ->oldest()
             ->paginate(10)
             ->withQueryString();
@@ -278,7 +279,7 @@ class TeknisiController extends Controller
         $user = $request->user();
 
         abort_unless($laptop->verification_status === 'pending', 422, 'Spesifikasi tidak dalam status menunggu verifikasi.');
-        abort_if(!$user->canAccessAdmin() && $laptop->submitted_by === $user->id, 403, 'Anda tidak dapat meninjau pengajuan sendiri.');
+        abort_if(! $user->canAccessAdmin() && $laptop->submitted_by === $user->id, 403, 'Anda tidak dapat meninjau pengajuan sendiri.');
     }
 
     /**
@@ -289,7 +290,7 @@ class TeknisiController extends Controller
         $user = $request->user();
 
         abort_if(
-            !$user->canAccessAdmin() && $laptop->submitted_by !== $user->id,
+            ! $user->canAccessAdmin() && $laptop->submitted_by !== $user->id,
             403,
             'Anda hanya dapat mengubah spesifikasi yang Anda ajukan.'
         );

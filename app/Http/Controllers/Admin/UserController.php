@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\SortsRequests;
+use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +35,44 @@ class UserController extends Controller
     private const ROLES = ['user', 'mahasiswa', 'teknisi', 'admin'];
 
     /**
+     * Form buat akun baru.
+     */
+    public function create()
+    {
+        return inertia('Admin/User/Create', [
+            'roles' => self::ROLES,
+        ]);
+    }
+
+    /**
+     * Simpan akun pengguna baru.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'role' => ['required', 'in:'.implode(',', self::ROLES)],
+        ]);
+
+        try {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => $validated['role'],
+            ]);
+
+            return redirect()
+                ->route('admin.users.index')
+                ->with('success', "Akun pengguna {$user->email} berhasil dibuat.");
+        } catch (\Throwable) {
+            return back()->with('error', 'Gagal membuat akun pengguna. Silakan coba lagi.');
+        }
+    }
+
+    /**
      * Daftar pengguna dengan pencarian, filter role, dan paginasi server-side.
      */
     public function index(Request $request)
@@ -46,7 +84,7 @@ class UserController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -65,7 +103,7 @@ class UserController extends Controller
                 'search' => $request->search,
                 'role' => $roleFilter !== '' && in_array($roleFilter, self::ROLES, true) ? $roleFilter : null,
             ],
-            'sort' => ($sortDirection === 'desc' ? '-' : '') . $sortColumn,
+            'sort' => ($sortDirection === 'desc' ? '-' : '').$sortColumn,
         ]);
     }
 
@@ -75,7 +113,7 @@ class UserController extends Controller
     public function updateRole(Request $request, User $user)
     {
         $validated = $request->validate([
-            'role' => ['required', 'in:' . implode(',', self::ROLES)],
+            'role' => ['required', 'in:'.implode(',', self::ROLES)],
         ]);
 
         // Admin tidak boleh mengubah role akunnya sendiri lewat fitur ini.
