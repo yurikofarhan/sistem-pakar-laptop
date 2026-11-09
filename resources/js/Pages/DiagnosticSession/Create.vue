@@ -41,12 +41,12 @@
 
                 <form @submit.prevent="submitForm" class="px-6 py-8 space-y-8">
                     <!-- Langkah 1: Kebutuhan utama -->
-                    <section v-if="step === 1" aria-labelledby="step-1-title">
+                    <section v-if="step === 1 && hasField('usage')" aria-labelledby="step-1-title">
                         <h2 id="step-1-title" class="text-lg font-semibold text-ink mb-1">
-                            Apa kebutuhan utama Anda menggunakan laptop?
+                            {{ fieldLabel('usage', 'Kebutuhan Utama') }}
                         </h2>
                         <p class="text-sm text-ink-soft mb-4">
-                            Pilihan ini menentukan aturan kebutuhan yang dievaluasi sistem pakar.
+                            {{ fieldDescription('usage') || 'Pilihan ini menentukan aturan kebutuhan yang dievaluasi sistem pakar.' }}
                         </p>
                         <fieldset>
                             <legend class="sr-only">Kebutuhan utama penggunaan laptop</legend>
@@ -73,11 +73,14 @@
                             Beri tahu detail pemakaian Anda — informasi ini dipakai aturan untuk menyimpulkan spesifikasi yang direkomendasikan.
                         </p>
 
-                        <div class="space-y-8">
+                        <div v-if="hasField('application')" class="space-y-8">
                             <div>
-                                <h3 class="text-sm font-medium text-ink mb-3">
-                                    Aplikasi apa yang sering Anda gunakan?
+                                <h3 class="text-sm font-medium text-ink mb-1">
+                                    {{ fieldLabel('application', 'Aplikasi') }}
                                 </h3>
+                                <p v-if="fieldDescription('application')" class="text-xs text-ink-soft mb-3">
+                                    {{ fieldDescription('application') }}
+                                </p>
                                 <SearchableMultiSelect
                                     v-model="form.application"
                                     :options="applicationOptions"
@@ -89,11 +92,14 @@
                                 />
                             </div>
 
-                            <div>
-                                <h3 class="text-sm font-medium text-ink mb-3">
-                                    Apakah ada kebutuhan tambahan?
+                            <div v-if="hasField('secondary_needs')">
+                                <h3 class="text-sm font-medium text-ink mb-1">
+                                    {{ fieldLabel('secondary_needs', 'Kebutuhan Tambahan') }}
                                     <span class="font-normal text-ink-soft">(opsional)</span>
                                 </h3>
+                                <p v-if="fieldDescription('secondary_needs')" class="text-xs text-ink-soft mb-3">
+                                    {{ fieldDescription('secondary_needs') }}
+                                </p>
                                 <SearchableMultiSelect
                                     v-model="form.secondary_needs"
                                     :options="secondaryNeedsOptions"
@@ -105,10 +111,13 @@
                                 />
                             </div>
 
-                            <div>
-                                <h3 class="text-sm font-medium text-ink mb-3">
-                                    Seberapa intens penggunaan laptop Anda?
+                            <div v-if="hasField('usage_intensity')">
+                                <h3 class="text-sm font-medium text-ink mb-1">
+                                    {{ fieldLabel('usage_intensity', 'Tingkat Penggunaan') }}
                                 </h3>
+                                <p v-if="fieldDescription('usage_intensity')" class="text-xs text-ink-soft mb-3">
+                                    {{ fieldDescription('usage_intensity') }}
+                                </p>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
                                         v-for="option in intensityOptions"
@@ -123,10 +132,13 @@
                                 <p v-if="errors.usage_intensity" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.usage_intensity }}</p>
                             </div>
 
-                            <div>
-                                <h3 class="text-sm font-medium text-ink mb-3">
-                                    Seberapa besar kebutuhan grafis Anda?
+                            <div v-if="hasField('graphics_need')">
+                                <h3 class="text-sm font-medium text-ink mb-1">
+                                    {{ fieldLabel('graphics_need', 'Kebutuhan Grafis') }}
                                 </h3>
+                                <p v-if="fieldDescription('graphics_need')" class="text-xs text-ink-soft mb-3">
+                                    {{ fieldDescription('graphics_need') }}
+                                </p>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
                                         v-for="option in graphicsOptions"
@@ -141,10 +153,13 @@
                                 <p v-if="errors.graphics_need" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.graphics_need }}</p>
                             </div>
 
-                            <div>
-                                <h3 class="text-sm font-medium text-ink mb-3">
-                                    Seberapa tinggi kebutuhan multitasking Anda?
+                            <div v-if="hasField('multitasking')">
+                                <h3 class="text-sm font-medium text-ink mb-1">
+                                    {{ fieldLabel('multitasking', 'Multitasking') }}
                                 </h3>
+                                <p v-if="fieldDescription('multitasking')" class="text-xs text-ink-soft mb-3">
+                                    {{ fieldDescription('multitasking') }}
+                                </p>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
                                         v-for="option in multitaskingOptions"
@@ -170,27 +185,38 @@
                             Atur batas anggaran serta preferensi opsional Anda. Laptop di luar rentang anggaran akan dikeluarkan dari katalog. Rekomendasi spesifikasi tetap disimpulkan sistem berdasarkan kebutuhan Anda sebelumnya.
                         </p>
 
-                        <fieldset>
-                            <legend class="sr-only">Berapa anggaran maksimal Anda?</legend>
-                            <div class="grid gap-3 sm:grid-cols-3">
-                                <ChoiceCard
-                                    v-for="option in budgetOptions"
-                                    :key="option.value"
-                                    name="budget_range"
-                                    :value="option.value"
-                                    :label="option.label"
-                                    v-model="form.budget_range"
-                                />
-                            </div>
-                        </fieldset>
-                        <p v-if="errors.budget_range" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.budget_range }}</p>
+                        <div v-if="hasField('budget_range')">
+                            <h3 class="text-sm font-medium text-ink mb-1">
+                                {{ fieldLabel('budget_range', 'Anggaran') }}
+                            </h3>
+                            <p v-if="fieldDescription('budget_range')" class="text-xs text-ink-soft mb-3">
+                                {{ fieldDescription('budget_range') }}
+                            </p>
+                            <fieldset>
+                                <legend class="sr-only">{{ fieldLabel('budget_range', 'Anggaran') }}</legend>
+                                <div class="grid gap-3 sm:grid-cols-3">
+                                    <ChoiceCard
+                                        v-for="option in budgetOptions"
+                                        :key="option.value"
+                                        name="budget_range"
+                                        :value="option.value"
+                                        :label="option.label"
+                                        v-model="form.budget_range"
+                                    />
+                                </div>
+                            </fieldset>
+                            <p v-if="errors.budget_range" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.budget_range }}</p>
+                        </div>
 
                         <div class="mt-8 space-y-8">
-                            <div>
-                                <h3 class="text-sm font-medium text-ink mb-3">
-                                    Apakah Anda memiliki preferensi merek laptop?
+                            <div v-if="hasField('brand')">
+                                <h3 class="text-sm font-medium text-ink mb-1">
+                                    {{ fieldLabel('brand', 'Preferensi Merek') }}
                                     <span class="font-normal text-ink-soft">(opsional)</span>
                                 </h3>
+                                <p class="text-xs text-ink-soft mb-3">
+                                    {{ fieldDescription('brand') || 'Preferensi merek tidak membatasi hasil; hanya diutamakan saat harga setara.' }}
+                                </p>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
                                         v-for="option in brandOptions"
@@ -205,11 +231,14 @@
                                 <p v-if="errors.brand" class="mt-2 text-sm text-red-600 dark:text-red-400">{{ errors.brand }}</p>
                             </div>
 
-                            <div>
-                                <h3 class="text-sm font-medium text-ink mb-3">
-                                    Seberapa penting portabilitas untuk Anda?
+                            <div v-if="hasField('portability')">
+                                <h3 class="text-sm font-medium text-ink mb-1">
+                                    {{ fieldLabel('portability', 'Portabilitas') }}
                                     <span class="font-normal text-ink-soft">(opsional)</span>
                                 </h3>
+                                <p v-if="fieldDescription('portability')" class="text-xs text-ink-soft mb-3">
+                                    {{ fieldDescription('portability') }}
+                                </p>
                                 <div class="grid gap-3 sm:grid-cols-2">
                                     <ChoiceCard
                                         v-for="option in portabilityOptions"
@@ -314,6 +343,22 @@ interface FormState {
     multitasking: string | null;
 }
 
+interface SchemaField {
+    field_key: string;
+    label: string;
+    description: string;
+    type: 'single' | 'multi';
+    step: number;
+    required: boolean;
+    options: { value: string; label: string; hint?: string | null }[];
+}
+
+interface Props {
+    schema: SchemaField[];
+}
+
+const props = defineProps<Props>();
+
 // Laravel mengirim pesan validasi sebagai string per field (Inertia onError).
 interface ErrorResponse {
     [key: string]: string | string[];
@@ -323,71 +368,57 @@ const steps = CONSULTATION_STEPS;
 
 const totalSteps = TOTAL_STEPS;
 
-// Nilai pilihan identik dengan kontrak request backend lama —
-// tidak ada opsi baru yang dikarang.
-const usageOptions: ChoiceOption[] = [
-    { value: 'kuliah', label: 'Kuliah dan tugas kampus', hint: 'Office, presentasi, riset, dan tugas umum' },
-    { value: 'programming', label: 'Programming dan development', hint: 'Coding, kompilasi, dan tools development' },
-    { value: 'content-creation', label: 'Content creation', hint: 'Desain grafis, editing video, dan multimedia' },
-    { value: 'gaming', label: 'Gaming', hint: 'Bermain game dan hiburan' },
-];
+// Transform schema dari backend ke format options yang dipakai komponen
+const getOptionsForField = (fieldKey: string): ChoiceOption[] => {
+    const field = props.schema.find(f => f.field_key === fieldKey);
+    if (!field) return [];
+    return field.options.map(opt => ({
+        value: opt.value,
+        label: opt.label,
+        hint: opt.hint || undefined,
+    }));
+};
 
-const budgetOptions: ChoiceOption[] = [
-    { value: '< 10000000', label: 'Kurang dari Rp10.000.000' },
-    { value: '10000000 - 15000000', label: 'Rp10.000.000 - Rp15.000.000' },
-    { value: '> 15000000', label: 'Lebih dari Rp15.000.000' },
-];
+// Metadata schema per field: label/deskripsi/wajib dikelola dari admin.
+const schemaByKey = computed<Record<string, SchemaField>>(() => {
+    const map: Record<string, SchemaField> = {};
+    for (const field of props.schema) {
+        map[field.field_key] = field;
+    }
+    return map;
+});
 
-const brandOptions: ChoiceOption[] = [
-    { value: 'any', label: 'Tidak ada preferensi' },
-    { value: 'ASUS', label: 'ASUS' },
-    { value: 'Lenovo', label: 'Lenovo' },
-    { value: 'Acer', label: 'Acer' },
-];
+/** Field ada & aktif di schema (pertanyaan nonaktif tidak dirender). */
+const hasField = (fieldKey: string): boolean => Boolean(schemaByKey.value[fieldKey]);
 
-const portabilityOptions: ChoiceOption[] = [
-    { value: 'high', label: 'Sangat penting', hint: 'Ringan, sering dibawa' },
-    { value: 'medium', label: 'Cukup penting', hint: 'Kadang dibawa' },
-    { value: 'low', label: 'Tidak terlalu penting', hint: 'Lebih sering di tempat tetap' },
-];
+/** Label heading dari schema, fallback ke teks bawaan. */
+const fieldLabel = (fieldKey: string, fallback: string): string =>
+    schemaByKey.value[fieldKey]?.label || fallback;
 
-const applicationOptions: ChoiceOption[] = [
-    { value: 'vscode', label: 'VS Code', hint: 'Editor kode, ringan untuk coding ringan-sedang' },
-    { value: 'android-studio', label: 'Android Studio', hint: 'Emulasi Android, sangat berat' },
-    { value: 'docker', label: 'Docker', hint: 'Kontainer, emulasi runtime, development' },
-    { value: 'figma', label: 'Figma', hint: 'Desain UI/UX' },
-    { value: 'photoshop', label: 'Photoshop', hint: 'Edit foto, desain grafis' },
-    { value: 'blender', label: 'Blender', hint: '3D modeling dan animasi' },
-    { value: 'sketchup', label: 'SketchUp', hint: 'Pemodelan 3D arsitektur' },
-    { value: 'ms-office', label: 'MS Office', hint: 'Word, Excel, PowerPoint' },
-    { value: 'browser', label: 'Browser (banyak tab)', hint: 'Riset, kuliah online' },
-];
+/** Deskripsi dari schema (kosong bila tidak diisi). */
+const fieldDescription = (fieldKey: string): string =>
+    schemaByKey.value[fieldKey]?.description || '';
 
-const secondaryNeedsOptions: ChoiceOption[] = [
-    { value: 'gaming', label: 'Gaming', hint: 'Game dan hiburan' },
-    { value: 'video-editing', label: 'Video Editing', hint: 'Edit dan render video' },
-    { value: 'data-science', label: 'Data Science/AI', hint: 'Analisis, machine learning' },
-    { value: 'cad-3d', label: 'CAD/3D', hint: 'Pemodelan arsitektur/teknik' },
-    { value: 'vm-emulator', label: 'Virtual Machine/Emulator', hint: 'Jalankan OS/emulator kedua' },
-];
+// Field wajib per langkah mengikuti schema backend. Bila pertanyaan wajib
+// dinonaktifkan di admin, field itu tidak lagi memblokir wizard.
+const requiredByStep = computed<Record<number, readonly string[]>>(() => {
+    const buckets: Record<number, string[]> = { 1: [], 2: [], 3: [] };
+    for (const field of props.schema) {
+        if (!field.required) continue;
+        (buckets[field.step] ??= []).push(field.field_key);
+    }
+    return buckets;
+});
 
-const intensityOptions: ChoiceOption[] = [
-    { value: 'ringan', label: 'Ringan', hint: 'Satu aplikasi, penggunaan singkat' },
-    { value: 'sedang', label: 'Sedang', hint: 'Beberapa aplikasi, beberapa jam per hari' },
-    { value: 'berat', label: 'Berat', hint: 'Berbagai aplikasi sekaligus, berjam-jam' },
-];
-
-const graphicsOptions: ChoiceOption[] = [
-    { value: 'rendah', label: 'Rendah', hint: 'Tidak ada editing visual, hanya dokumen' },
-    { value: 'sedang', label: 'Sedang', hint: 'Desain ringan, edit foto occasional' },
-    { value: 'tinggi', label: 'Tinggi', hint: 'Editing video, 3D, gaming' },
-];
-
-const multitaskingOptions: ChoiceOption[] = [
-    { value: 'rendah', label: 'Rendah', hint: 'Satu aplikasi fokus dalam satu waktu' },
-    { value: 'sedang', label: 'Sedang', hint: 'Kadang buka beberapa aplikasi sekaligus' },
-    { value: 'tinggi', label: 'Tinggi', hint: 'Sering banyak aplikasi terbuka bersamaan' },
-];
+const usageOptions = computed(() => getOptionsForField('usage'));
+const budgetOptions = computed(() => getOptionsForField('budget_range'));
+const brandOptions = computed(() => getOptionsForField('brand'));
+const portabilityOptions = computed(() => getOptionsForField('portability'));
+const applicationOptions = computed(() => getOptionsForField('application'));
+const secondaryNeedsOptions = computed(() => getOptionsForField('secondary_needs'));
+const intensityOptions = computed(() => getOptionsForField('usage_intensity'));
+const graphicsOptions = computed(() => getOptionsForField('graphics_need'));
+const multitaskingOptions = computed(() => getOptionsForField('multitasking'));
 
 const form = ref<FormState>({
     brand: null,
@@ -420,20 +451,20 @@ const lookupLabel = (options: ChoiceOption[], value: string | string[] | null): 
 };
 
 const summaryItems = computed(() => [
-    { field: 'usage', title: 'Kebutuhan Utama', step: 1, value: lookupLabel(usageOptions, form.value.usage) },
-    { field: 'application', title: 'Aplikasi', step: 2, value: lookupLabel(applicationOptions, form.value.application) },
-    { field: 'secondary_needs', title: 'Kebutuhan Tambahan', step: 2, value: lookupLabel(secondaryNeedsOptions, form.value.secondary_needs) },
-    { field: 'usage_intensity', title: 'Intensitas', step: 2, value: lookupLabel(intensityOptions, form.value.usage_intensity) },
-    { field: 'graphics_need', title: 'Kebutuhan Grafis', step: 2, value: lookupLabel(graphicsOptions, form.value.graphics_need) },
-    { field: 'multitasking', title: 'Multitasking', step: 2, value: lookupLabel(multitaskingOptions, form.value.multitasking) },
-    { field: 'budget_range', title: 'Anggaran', step: 3, value: lookupLabel(budgetOptions, form.value.budget_range) },
-    { field: 'brand', title: 'Merek', step: 3, value: lookupLabel(brandOptions, form.value.brand) },
-    { field: 'portability', title: 'Portabilitas', step: 3, value: lookupLabel(portabilityOptions, form.value.portability) },
-]);
+    { field: 'usage', title: fieldLabel('usage', 'Kebutuhan Utama'), step: 1, value: lookupLabel(usageOptions.value, form.value.usage) },
+    { field: 'application', title: fieldLabel('application', 'Aplikasi'), step: 2, value: lookupLabel(applicationOptions.value, form.value.application) },
+    { field: 'secondary_needs', title: fieldLabel('secondary_needs', 'Kebutuhan Tambahan'), step: 2, value: lookupLabel(secondaryNeedsOptions.value, form.value.secondary_needs) },
+    { field: 'usage_intensity', title: fieldLabel('usage_intensity', 'Intensitas'), step: 2, value: lookupLabel(intensityOptions.value, form.value.usage_intensity) },
+    { field: 'graphics_need', title: fieldLabel('graphics_need', 'Kebutuhan Grafis'), step: 2, value: lookupLabel(graphicsOptions.value, form.value.graphics_need) },
+    { field: 'multitasking', title: fieldLabel('multitasking', 'Multitasking'), step: 2, value: lookupLabel(multitaskingOptions.value, form.value.multitasking) },
+    { field: 'budget_range', title: fieldLabel('budget_range', 'Anggaran'), step: 3, value: lookupLabel(budgetOptions.value, form.value.budget_range) },
+    { field: 'brand', title: fieldLabel('brand', 'Merek'), step: 3, value: lookupLabel(brandOptions.value, form.value.brand) },
+    { field: 'portability', title: fieldLabel('portability', 'Portabilitas'), step: 3, value: lookupLabel(portabilityOptions.value, form.value.portability) },
+].filter((item) => hasField(item.field)));
 
 /** Validasi klien per langkah (field wajib). Server tetap otoritatif. */
 const validateStep = (target: number): boolean => {
-    const { valid, errors: stepErrors } = validateWizardStep(target, form.value, steps);
+    const { valid, errors: stepErrors } = validateWizardStep(target, form.value, steps, requiredByStep.value);
     const next: ErrorResponse = { ...errors.value };
 
     // Bersihkan error lama milik langkah ini, lalu terapkan hasil validasi baru.
@@ -480,7 +511,7 @@ const submitForm = () => {
 
     router.post(
         route('diagnostic-sessions.store'),
-        { input_facts: filledFacts(form.value) },
+        { input_facts: filledFacts(form.value), wizard: true },
         {
             onError: (error) => {
                 errors.value = error;

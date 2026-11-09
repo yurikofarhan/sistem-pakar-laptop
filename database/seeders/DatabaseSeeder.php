@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Test User',
                 'role' => 'user',
-                'password' => bcrypt('password')
+                'password' => bcrypt('password'),
             ]
         );
 
@@ -30,6 +30,8 @@ class DatabaseSeeder extends Seeder
             LaptopDataSeeder::class,
             RuleDataSeeder::class,
             SpecificationRuleSeeder::class,
+            ComprehensiveRuleSeeder::class,
+            ConsultationQuestionSeeder::class,
         ]);
     }
 }

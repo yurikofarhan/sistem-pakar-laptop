@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DiagnosticSession;
+use App\Models\LaptopSpec;
 use App\Models\Rule;
 use Illuminate\Support\Facades\DB;
 
@@ -29,23 +30,21 @@ class ForwardChainingService
      * Evaluate a single rule against current facts.
      * All conditions use AND logic.
      *
-     * @param Rule $rule
-     * @param array $facts ['key' => 'value']
-     * @return bool
+     * @param  array  $facts  ['key' => 'value']
      */
     public function evaluateRule(Rule $rule, array $facts): bool
     {
         $conditions = $rule->conditions()->get();
 
         foreach ($conditions as $condition) {
-            if (!isset($facts[$condition->fact_key])) {
+            if (! isset($facts[$condition->fact_key])) {
                 return false;
             }
 
             $actualValue = $facts[$condition->fact_key];
             $expectedValue = $condition->expected_value;
 
-            if (!$this->matchCondition($actualValue, $condition->operator, $expectedValue)) {
+            if (! $this->matchCondition($actualValue, $condition->operator, $expectedValue)) {
                 return false;
             }
         }
@@ -56,10 +55,8 @@ class ForwardChainingService
     /**
      * Match a single condition.
      *
-     * @param mixed $actualValue
-     * @param string $operator
-     * @param mixed $expectedValue
-     * @return bool
+     * @param  mixed  $actualValue
+     * @param  mixed  $expectedValue
      */
     private function matchCondition($actualValue, string $operator, $expectedValue): bool
     {
@@ -74,8 +71,9 @@ class ForwardChainingService
                 // Array aktual: kondisi benar jika setidaknya satu elemen ada
                 // dalam daftar nilai yang diharapkan (semantik OR).
                 if (is_array($actualValue)) {
-                    return is_array($expectedValue) && !empty(array_intersect($actualValue, $expectedValue));
+                    return is_array($expectedValue) && ! empty(array_intersect($actualValue, $expectedValue));
                 }
+
                 // Scalar aktual: perilaku lama — string ada dalam daftar.
                 return is_array($expectedValue) && in_array($actualValue, $expectedValue, true);
             })(),
@@ -85,8 +83,9 @@ class ForwardChainingService
                 if (is_array($actualValue)) {
                     return is_array($expectedValue) && empty(array_intersect($actualValue, $expectedValue));
                 }
+
                 // Scalar aktual: string bukan anggota daftar.
-                return is_array($expectedValue) && !in_array($actualValue, $expectedValue, true);
+                return is_array($expectedValue) && ! in_array($actualValue, $expectedValue, true);
             })(),
             'contains' => is_string($actualValue) && is_string($expectedValue) && strpos($actualValue, $expectedValue) !== false,
             'null' => $actualValue === null,
@@ -106,14 +105,14 @@ class ForwardChainingService
      * - Nilai lainnya: kesimpulan baru TIDAK menimpa nilai existing
      *   (yang pertama tercatat dipertahankan).
      *
-     * @param array $facts fakta saat ini (referensi dibaca saja)
-     * @param string $key konklusi key (mis. rec_ram_gb)
-     * @param mixed $value nilai konklusi baru
+     * @param  array  $facts  fakta saat ini (referensi dibaca saja)
+     * @param  string  $key  konklusi key (mis. rec_ram_gb)
+     * @param  mixed  $value  nilai konklusi baru
      * @return bool true bila kesimpulan baru boleh ditulis, false bila diabaikan
      */
     private function mergeConclusion(array &$facts, string $key, $value): bool
     {
-        if (!array_key_exists($key, $facts)) {
+        if (! array_key_exists($key, $facts)) {
             return true;
         }
 
@@ -164,7 +163,6 @@ class ForwardChainingService
      * Process rules in priority DESC order.
      * Stop if max iterations reached or no new facts inferred.
      *
-     * @param DiagnosticSession $session
      * @return array ['inference_log' => [], 'final_facts' => []]
      */
     public function infer(DiagnosticSession $session): array
@@ -203,7 +201,7 @@ class ForwardChainingService
                         $key = $conclusion->conclusion_code;
                         $value = $conclusion->conclusion_value;
 
-                        if (!$this->mergeConclusion($facts, $key, $value)) {
+                        if (! $this->mergeConclusion($facts, $key, $value)) {
                             // Nilai existing lebih kuat/lebih spesifik:
                             // kesimpulan baru tidak ditulis (deterministik).
                             continue;
@@ -225,7 +223,7 @@ class ForwardChainingService
             }
 
             // Stop if no new facts inferred
-            if (!$ruleApplied) {
+            if (! $ruleApplied) {
                 break;
             }
         }
@@ -250,10 +248,6 @@ class ForwardChainingService
      * Array top-level (multi-select) dipertahankan utuh — tidak dipecah.
      * Ini memastikan 'application' berisi ['vscode', 'blender'] agar
      * matchCondition dapat memeriksa irisan elemen (OR semantics).
-     *
-     * @param array $inputFacts
-     * @param string $prefix
-     * @return array
      */
     private function flattenFacts(array $inputFacts, string $prefix = ''): array
     {
@@ -268,6 +262,7 @@ class ForwardChainingService
                 // memeriksa setiap elemen terhadap daftar nilai yang diharapkan.
                 if ($prefix === '') {
                     $flat[$key] = $value;
+
                     continue;
                 }
                 // Nested array: flatten ke dot-notation (backward compat).
@@ -296,13 +291,12 @@ class ForwardChainingService
      *    brand ASC, model ASC), lalu kelompok `alternatif` dengan urutan
      *    yang sama. Tidak ada bobot, persentase, atau hitungan kriteria.
      *
-     * @param DiagnosticSession $session
      * @return array ['spec_id' => ['laptop_spec_id'=>int,'status'=>string,'matches'=>[],'unmet'=>[],'details'=>[]]]
      */
     public function generateRecommendations(DiagnosticSession $session): array
     {
         $inputFacts = $session->input_facts ?? [];
-        $specs = \App\Models\LaptopSpec::where('is_active', true)
+        $specs = LaptopSpec::where('is_active', true)
             ->where('verification_status', 'verified')
             ->get();
 
@@ -315,6 +309,13 @@ class ForwardChainingService
 
         $requirements = $this->buildRequirements($inputFacts, $finalFacts);
 
+        // Preferensi merek (soft): tidak menyaring kandidat, tetapi
+        // dijadikan tie-breaker setelah harga agar preferensi tetap dihargai
+        // tanpa mengubah hard constraint anggaran/spesifikasi.
+        $preferredBrand = isset($finalFacts['brand_preference']) && $finalFacts['brand_preference'] !== ''
+            ? mb_strtolower((string) $finalFacts['brand_preference'])
+            : null;
+
         // Aturan yang terpicu oleh fakta input dihitung sekali untuk semua
         // kandidat (sumber alasan, bukan skor).
         $firedRules = $this->firedRuleNames($inputFacts);
@@ -324,7 +325,7 @@ class ForwardChainingService
 
         foreach ($specs as $spec) {
             // Gerbang wajib: di luar anggaran -> buang.
-            if ($budgetRange !== null && !$this->matchBudgetRange($spec->price, $budgetRange)) {
+            if ($budgetRange !== null && ! $this->matchBudgetRange($spec->price, $budgetRange)) {
                 continue;
             }
 
@@ -339,6 +340,7 @@ class ForwardChainingService
                 '_sort_price' => (float) $spec->price,
                 '_sort_brand' => mb_strtolower((string) $spec->brand),
                 '_sort_model' => mb_strtolower((string) $spec->model),
+                '_sort_preferred' => $preferredBrand !== null && mb_strtolower((string) $spec->brand) === $preferredBrand ? 0 : 1,
             ];
 
             if ($evaluation['status'] === 'sesuai') {
@@ -351,6 +353,9 @@ class ForwardChainingService
         $sorter = function ($a, $b) {
             if ($a['_sort_price'] !== $b['_sort_price']) {
                 return $a['_sort_price'] <=> $b['_sort_price'];
+            }
+            if ($a['_sort_preferred'] !== $b['_sort_preferred']) {
+                return $a['_sort_preferred'] <=> $b['_sort_preferred'];
             }
             $brandCmp = strcmp($a['_sort_brand'], $b['_sort_brand']);
             if ($brandCmp !== 0) {
@@ -370,7 +375,7 @@ class ForwardChainingService
         $ordered = $full + $alternatives;
 
         foreach ($ordered as $id => $row) {
-            unset($ordered[$id]['_sort_price'], $ordered[$id]['_sort_brand'], $ordered[$id]['_sort_model']);
+            unset($ordered[$id]['_sort_price'], $ordered[$id]['_sort_brand'], $ordered[$id]['_sort_model'], $ordered[$id]['_sort_preferred']);
         }
 
         return $ordered;
@@ -389,8 +394,8 @@ class ForwardChainingService
      *   kesimpulan spesifikasi, persyaratan ini adalah sumber UTAMA dan
      *   mengesampingkan persyaratan input/rule untuk atribut yang sama.
      *
-     * @param array $inputFacts fakta input pengguna
-     * @param array $finalFacts hasil inferensi (opsional; tanpa rec_* = perilaku lama)
+     * @param  array  $inputFacts  fakta input pengguna
+     * @param  array  $finalFacts  hasil inferensi (opsional; tanpa rec_* = perilaku lama)
      * @return array{requirements: array, limitations: array}
      */
     public function buildRequirements(array $inputFacts, array $finalFacts = []): array
@@ -454,14 +459,14 @@ class ForwardChainingService
         // Bila ada, kesimpulan mengesampingkan persyaratan input/rule untuk
         // atribut yang sama agar nilai lama tidak menggantikan inferensi.
         $inferenceReqs = $this->buildInferenceRequirements($finalFacts);
-        if (!empty($inferenceReqs['requirements'])) {
+        if (! empty($inferenceReqs['requirements'])) {
             $overrideKeys = array_map(
                 fn ($req) => $req['key'],
                 $inferenceReqs['requirements']
             );
             $requirements = array_values(array_filter(
                 $requirements,
-                fn ($req) => !in_array($req['key'], $overrideKeys, true)
+                fn ($req) => ! in_array($req['key'], $overrideKeys, true)
             ));
             $requirements = array_merge($requirements, $inferenceReqs['requirements']);
             foreach ($inferenceReqs['limitations'] as $lim) {
@@ -483,7 +488,6 @@ class ForwardChainingService
      * kategori GPU dipetakan lewat klasifikasi yang dapat dijelaskan; bila
      * klasifikasi tidak dapat ditentukan, atribut dilaporkan tak dievaluasi.
      *
-     * @param array $finalFacts
      * @return array{requirements: array, limitations: array}
      */
     public function buildInferenceRequirements(array $finalFacts): array
@@ -554,7 +558,7 @@ class ForwardChainingService
         // GPU: `rec_gpu` menyimpulkan kategori (dedicated/integrated).
         if (($recGpu = $finalFacts['rec_gpu'] ?? null) !== null && $recGpu !== '') {
             $category = (string) $recGpu;
-            if (!in_array($category, ['dedicated', 'integrated'], true)) {
+            if (! in_array($category, ['dedicated', 'integrated'], true)) {
                 $limitations[] = 'Hasil inferensi GPU ('.(string) $recGpu.') tidak dikenal sehingga atribut GPU tidak dapat dievaluasi pada katalog.';
             } else {
                 $requirements[] = [
@@ -566,6 +570,43 @@ class ForwardChainingService
                     'source' => 'inference',
                     'source_label' => 'hasil inferensi (aturan)',
                 ];
+            }
+        }
+
+        // Berat maksimum: `rec_weight_kg` menyimpulkan batas berat (kg).
+        // Portabilitas tinggi -> batas berat lebih kecil.
+        if (isset($finalFacts['rec_weight_kg']) && $finalFacts['rec_weight_kg'] !== '') {
+            $maxWeight = (float) $finalFacts['rec_weight_kg'];
+            if ($maxWeight > 0) {
+                $requirements[] = [
+                    'key' => 'weight_kg',
+                    'label' => 'Berat',
+                    'operator' => 'less_than_or_equal',
+                    'required' => $maxWeight,
+                    'required_label' => $this->formatWeight($maxWeight),
+                    'source' => 'inference',
+                    'source_label' => 'hasil inferensi (aturan)',
+                ];
+            } else {
+                $limitations[] = 'Hasil inferensi berat ('.(string) $finalFacts['rec_weight_kg'].') tidak valid sehingga atribut berat tidak dievaluasi.';
+            }
+        }
+
+        // Baterai minimum: `rec_battery_wh` menyimpulkan kapasitas minimum (Wh).
+        if (isset($finalFacts['rec_battery_wh']) && $finalFacts['rec_battery_wh'] !== '') {
+            $minBattery = (float) $finalFacts['rec_battery_wh'];
+            if ($minBattery > 0) {
+                $requirements[] = [
+                    'key' => 'battery_wh',
+                    'label' => 'Baterai',
+                    'operator' => 'greater_than_or_equal',
+                    'required' => $minBattery,
+                    'required_label' => $this->formatBattery($minBattery),
+                    'source' => 'inference',
+                    'source_label' => 'hasil inferensi (aturan)',
+                ];
+            } else {
+                $limitations[] = 'Hasil inferensi baterai ('.(string) $finalFacts['rec_battery_wh'].') tidak valid sehingga atribut baterai tidak dievaluasi.';
             }
         }
 
@@ -642,7 +683,7 @@ class ForwardChainingService
                     continue;
                 }
                 // Hanya atribut laptop yang dikenal.
-                if (!in_array($cond->fact_key, ['ram_gb', 'storage_gb', 'processor'], true)) {
+                if (! in_array($cond->fact_key, ['ram_gb', 'storage_gb', 'processor'], true)) {
                     continue;
                 }
                 $hasVerifiable = true;
@@ -677,7 +718,7 @@ class ForwardChainingService
             }
         }
 
-        if (!$hasVerifiable) {
+        if (! $hasVerifiable) {
             return [
                 'requirements' => [],
                 'limitations' => ["Kebutuhan {$usage}: aturan yang tersedia tidak menentukan syarat processor/RAM/penyimpanan laptop, hanya persyaratan pilihan Anda yang dipakai."],
@@ -690,10 +731,9 @@ class ForwardChainingService
     /**
      * Evaluasi boolean satu kandidat terhadap semua persyaratan.
      *
-     * @param \App\Models\LaptopSpec $spec
-     * @param array $built hasil buildRequirements()
-     * @param array $inputFacts
-     * @param array $firedRules nama rule yang terpicu (dihitung sekali di caller)
+     * @param  LaptopSpec  $spec
+     * @param  array  $built  hasil buildRequirements()
+     * @param  array  $firedRules  nama rule yang terpicu (dihitung sekali di caller)
      * @return array{status: string, met: array, unmet: array, details: array}
      */
     public function evaluateCandidate($spec, array $built, array $inputFacts, array $firedRules = []): array
@@ -898,6 +938,45 @@ class ForwardChainingService
             ];
         }
 
+        if ($key === 'weight_kg' || $key === 'battery_wh') {
+            $label = $req['label'] ?? $key;
+            $actualVal = $key === 'weight_kg' ? $spec->weight_kg : $spec->battery_wh;
+            $operator = $req['operator'] ?? ($key === 'weight_kg' ? 'less_than_or_equal' : 'greater_than_or_equal');
+            $required = (float) $req['required'];
+            $requiredLabel = $req['required_label'] ?? (string) $required;
+
+            // Data katalog tidak lengkap (mis. baterai null): jangan gagalkan
+            // kandidat, tandai tidak dapat dievaluasi.
+            if ($actualVal === null || $actualVal === '') {
+                return [
+                    'passed' => true,
+                    'evaluated' => false,
+                    'actual_label' => 'tidak tercatat',
+                    'reason' => "{$label} tidak tercatat pada katalog, tidak dievaluasi ({$req['source_label']})",
+                ];
+            }
+
+            $actual = (float) $actualVal;
+            $actualLabel = $key === 'weight_kg' ? $this->formatWeight($actual) : $this->formatBattery($actual);
+            $passed = $this->matchCondition($actual, $operator, $required);
+
+            if ($passed) {
+                return [
+                    'passed' => true,
+                    'evaluated' => true,
+                    'actual_label' => $actualLabel,
+                    'reason' => "{$label} terpenuhi ({$actualLabel}, syarat {$requiredLabel} — {$req['source_label']})",
+                ];
+            }
+
+            return [
+                'passed' => false,
+                'evaluated' => true,
+                'actual_label' => $actualLabel,
+                'reason' => "{$label} {$actualLabel} tidak memenuhi syarat {$requiredLabel} ({$req['source_label']})",
+            ];
+        }
+
         return [
             'passed' => false,
             'evaluated' => false,
@@ -918,7 +997,7 @@ class ForwardChainingService
      */
     public function classifyGpuCategory($graphics): ?string
     {
-        if (!is_string($graphics) || trim($graphics) === '') {
+        if (! is_string($graphics) || trim($graphics) === '') {
             return null;
         }
         $g = mb_strtolower(trim($graphics));
@@ -960,11 +1039,11 @@ class ForwardChainingService
             $ok = true;
             foreach ($rule->conditions as $cond) {
                 // Syarat rule diuji ke fakta input pengguna.
-                if (!array_key_exists($cond->fact_key, $inputFacts)) {
+                if (! array_key_exists($cond->fact_key, $inputFacts)) {
                     $ok = false;
                     break;
                 }
-                if (!$this->matchCondition($inputFacts[$cond->fact_key], $cond->operator, $cond->expected_value)) {
+                if (! $this->matchCondition($inputFacts[$cond->fact_key], $cond->operator, $cond->expected_value)) {
                     $ok = false;
                     break;
                 }
@@ -984,6 +1063,22 @@ class ForwardChainingService
         return "{$label} GB";
     }
 
+    /** Format berat maksimum (kg) untuk tampilan requirement. */
+    private function formatWeight(float $kg): string
+    {
+        $label = rtrim(rtrim(number_format($kg, 2, '.', ''), '0'), '.');
+
+        return "{$label} kg";
+    }
+
+    /** Format kapasitas baterai minimum (Wh) untuk tampilan requirement. */
+    private function formatBattery(float $wh): string
+    {
+        $label = rtrim(rtrim(number_format($wh, 2, '.', ''), '0'), '.');
+
+        return "{$label} Wh";
+    }
+
     /**
      * Klasifikasi tingkat keluarga processor untuk prototipe.
      * Tingkat 1: i3 / Ryzen 3. Tingkat 2: i5 / Ryzen 5. Tingkat 3: i7 / Ryzen 7.
@@ -991,7 +1086,7 @@ class ForwardChainingService
      */
     public function classifyProcessorTier($processor): ?int
     {
-        if (!is_string($processor) || trim($processor) === '') {
+        if (! is_string($processor) || trim($processor) === '') {
             return null;
         }
         $p = mb_strtolower(trim($processor));
@@ -1024,7 +1119,7 @@ class ForwardChainingService
         if (is_numeric($value)) {
             return (float) $value;
         }
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             return null;
         }
 
@@ -1033,7 +1128,7 @@ class ForwardChainingService
             return null;
         }
 
-        if (!preg_match('/^([\d.,\s]+)\s*(tb|gb|mb)?$/', $v, $m)) {
+        if (! preg_match('/^([\d.,\s]+)\s*(tb|gb|mb)?$/', $v, $m)) {
             return null;
         }
 
@@ -1101,9 +1196,7 @@ class ForwardChainingService
     /**
      * Check if laptop price matches budget range (hard constraint).
      *
-     * @param mixed $price
-     * @param string $budgetRange
-     * @return bool
+     * @param  mixed  $price
      */
     private function matchBudgetRange($price, string $budgetRange): bool
     {
@@ -1136,9 +1229,7 @@ class ForwardChainingService
      *
      * Hanya menghapus rekomendasi milik sesi ini; sesi lama tidak diubah.
      *
-     * @param DiagnosticSession $session
-     * @param array $candidates ['spec_id' => ['status'=>string,'matches'=>[],'unmet'=>[],'details'=>[]]]
-     * @return void
+     * @param  array  $candidates  ['spec_id' => ['status'=>string,'matches'=>[],'unmet'=>[],'details'=>[]]]
      */
     public function saveRecommendations(DiagnosticSession $session, array $candidates): void
     {
@@ -1151,13 +1242,13 @@ class ForwardChainingService
             $unmet = $data['unmet'] ?? [];
 
             $parts = [];
-            if (!empty($met)) {
+            if (! empty($met)) {
                 $parts[] = 'Terpenuhi: '.implode('; ', $met);
             }
-            if (!empty($unmet)) {
+            if (! empty($unmet)) {
                 $parts[] = 'Belum terpenuhi: '.implode('; ', $unmet);
             }
-            $matchReason = !empty($parts)
+            $matchReason = ! empty($parts)
                 ? ($status === 'sesuai' ? 'Memenuhi semua persyaratan. ' : 'Alternatif dengan kompromi. ').implode('. ', $parts)
                 : ($status === 'sesuai' ? 'Memenuhi semua persyaratan.' : 'Alternatif dengan kompromi.');
 

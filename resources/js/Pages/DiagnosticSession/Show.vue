@@ -459,34 +459,85 @@
                                         </p>
                                     </div>
 
-                                    <!-- Persyaratan: terpenuhi / belum terpenuhi / keterbatasan -->
-                                    <div v-if="recommendationRequirements(recommendation).length > 0" class="space-y-3">
+                                    <!-- Penilaian spesifikasi: selalu 6 komponen (target vs aktual) -->
+                                    <div class="space-y-3">
                                         <div class="bg-surface p-4 rounded-lg border border-line">
+                                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                                <h4 class="text-sm font-semibold text-ink">
+                                                    Penilaian Spesifikasi
+                                                </h4>
+                                                <p class="text-xs text-ink-soft">
+                                                    <template v-if="hasStructuredRequirements(recommendation)">
+                                                        Target dari hasil inferensi aturan, aktual dari katalog.
+                                                    </template>
+                                                    <template v-else>
+                                                        Belum ada syarat spesifikasi yang dapat dievaluasi untuk kombinasi ini.
+                                                    </template>
+                                                </p>
+                                            </div>
+                                            <div class="overflow-x-auto">
+                                                <table class="w-full text-sm">
+                                                    <thead>
+                                                        <tr class="text-left text-xs uppercase tracking-wide text-ink-soft border-b border-line">
+                                                            <th class="py-2 pr-3 font-medium">Komponen</th>
+                                                            <th class="py-2 pr-3 font-medium">Target</th>
+                                                            <th class="py-2 pr-3 font-medium">Spesifikasi Laptop</th>
+                                                            <th class="py-2 font-medium">Status</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr
+                                                            v-for="row in assessmentRows(recommendation)"
+                                                            :key="row.key"
+                                                            class="border-b border-line/60 last:border-0 align-top"
+                                                        >
+                                                            <td class="py-2 pr-3 font-medium text-ink whitespace-nowrap">
+                                                                {{ row.label }}
+                                                            </td>
+                                                            <td class="py-2 pr-3 text-ink-soft">
+                                                                {{ row.target }}
+                                                            </td>
+                                                            <td class="py-2 pr-3 text-ink-soft">
+                                                                {{ row.actual }}
+                                                            </td>
+                                                            <td class="py-2">
+                                                                <StatusBadge :variant="assessmentBadgeVariant(row.status)">
+                                                                    {{ assessmentStatusLabel(row.status) }}
+                                                                </StatusBadge>
+                                                                <p v-if="row.reason" class="mt-1 text-xs text-ink-soft">
+                                                                    {{ row.reason }}
+                                                                </p>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <!-- Data lama: teks met/unmet bila tidak ada struktur requirements -->
+                                        <div
+                                            v-if="!hasStructuredRequirements(recommendation) && legacyRequirementTexts(recommendation, true).length > 0"
+                                            class="bg-surface p-4 rounded-lg border border-line"
+                                        >
                                             <h4 class="text-sm font-semibold text-ink mb-2">
                                                 Persyaratan terpenuhi
                                             </h4>
-                                            <ul
-                                                v-if="passedRequirements(recommendation).length > 0"
-                                                class="list-disc list-inside text-sm text-ink-soft space-y-1"
-                                            >
-                                                <li v-for="(item, idx) in passedRequirements(recommendation)" :key="idx">
+                                            <ul class="list-disc list-inside text-sm text-ink-soft space-y-1">
+                                                <li v-for="(item, idx) in legacyRequirementTexts(recommendation, true)" :key="idx">
                                                     {{ item }}
                                                 </li>
                                             </ul>
-                                            <p v-else class="text-sm text-ink-soft">
-                                                Tidak ada persyaratan yang terpenuhi.
-                                            </p>
                                         </div>
 
                                         <div
-                                            v-if="unmetRequirements(recommendation).length > 0"
+                                            v-if="!hasStructuredRequirements(recommendation) && legacyRequirementTexts(recommendation, false).length > 0"
                                             class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-4 rounded-lg"
                                         >
                                             <h4 class="text-sm font-semibold text-amber-800 dark:text-amber-200 mb-2">
                                                 Persyaratan yang belum terpenuhi
                                             </h4>
                                             <ul class="list-disc list-inside text-sm text-amber-700 dark:text-amber-300 space-y-1">
-                                                <li v-for="(item, idx) in unmetRequirements(recommendation)" :key="idx">
+                                                <li v-for="(item, idx) in legacyRequirementTexts(recommendation, false)" :key="idx">
                                                     {{ item }}
                                                 </li>
                                             </ul>
@@ -700,10 +751,12 @@ import { computed, nextTick, onUnmounted, ref } from 'vue';
 import { route } from '@/route';
 import { formatRupiah } from '@/utils/format';
 import {
+    ASSESSMENT_STATUS_LABELS,
     COMPARE_ROW_LABELS,
     COMPARE_UNAVAILABLE,
     MAX_COMPARE,
     RESULT_TABS,
+    buildSpecAssessment,
     compareCellValue,
     comparisonTabLabel,
     compareView,
@@ -711,8 +764,10 @@ import {
     requirementTexts as requirementTextsFromDetails,
     statusFromDetails,
     toggleCompareId,
+    type AssessmentStatus,
     type MatchDetails,
     type ResultTabKey,
+    type SpecAssessmentRow,
 } from '@/utils/resultTabs';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Button from '@/components/Button.vue';
@@ -747,6 +802,7 @@ type Recommendation = {
             required?: string;
             actual?: string;
             passed?: boolean;
+            evaluated?: boolean;
             source_label?: string;
             reason?: string;
         }>;
@@ -909,21 +965,44 @@ const hasStructuredRequirements = (recommendation: Recommendation): boolean =>
     Array.isArray(recommendation.match_details?.requirements)
     && (recommendation.match_details?.requirements?.length ?? 0) > 0;
 
-const recommendationRequirements = (recommendation: Recommendation): NonNullable<Recommendation['match_details']>['requirements'] =>
-    recommendation.match_details?.requirements ?? [];
-
 const requirementTexts = (recommendation: Recommendation, passed: boolean): string[] =>
     requirementTextsFromDetails(recommendation.match_details as MatchDetails | null | undefined, passed);
-
-const passedRequirements = (recommendation: Recommendation): string[] => requirementTexts(recommendation, true);
 
 const unmetRequirements = (recommendation: Recommendation): string[] => requirementTexts(recommendation, false);
 
 const recommendationLimitations = (recommendation: Recommendation): string[] =>
     recommendation.match_details?.limitations ?? [];
 
+/** Teks met/unmet untuk data lama (tanpa struktur requirements). */
+const legacyRequirementTexts = (recommendation: Recommendation, passed: boolean): string[] =>
+    passed
+        ? (recommendation.match_details?.met ?? recommendation.match_details?.matches ?? [])
+        : (recommendation.match_details?.unmet ?? []);
+
 const firedRules = (recommendation: Recommendation): string[] =>
     recommendation.match_details?.fired_rules ?? [];
+
+/** Baris tabel penilaian spesifikasi (6 komponen, lengkap). */
+const assessmentRows = (recommendation: Recommendation): SpecAssessmentRow[] =>
+    buildSpecAssessment(
+        recommendation.match_details as MatchDetails | null | undefined,
+        recommendation.laptopSpec ?? null
+    );
+
+const assessmentStatusLabel = (status: AssessmentStatus): string => ASSESSMENT_STATUS_LABELS[status];
+
+const assessmentBadgeVariant = (status: AssessmentStatus): 'success' | 'warning' | 'info' | 'neutral' => {
+    switch (status) {
+        case 'passed':
+            return 'success';
+        case 'failed':
+            return 'warning';
+        case 'unknown':
+            return 'info';
+        default:
+            return 'neutral';
+    }
+};
 
 /** Baris tabel perbandingan: label + pembaca nilai per kandidat. */
 const compareRows: Array<{ label: string; value: (rec: Recommendation) => string }> =
