@@ -34,9 +34,7 @@ class ForwardChainingService
      */
     public function evaluateRule(Rule $rule, array $facts): bool
     {
-        $conditions = $rule->conditions()->get();
-
-        foreach ($conditions as $condition) {
+        foreach ($rule->conditions as $condition) {
             if (! isset($facts[$condition->fact_key])) {
                 return false;
             }
@@ -173,7 +171,8 @@ class ForwardChainingService
         $iteration = 0;
 
         // Get active rules ordered by priority DESC
-        $rules = Rule::where('is_active', true)
+        $rules = Rule::with(['conditions', 'conclusions'])
+            ->where('is_active', true)
             ->orderBy('priority', 'desc')
             ->get();
 
@@ -196,8 +195,7 @@ class ForwardChainingService
                     // Kebijakan penggabungan eksplisit: kesimpulan spesifikasi
                     // (rec_*) digabung secara semantik (batas minimum → nilai
                     // maksimum), BUKAN oleh urutan iterasi/eksekusi aturan.
-                    $conclusions = $rule->conclusions()->get();
-                    foreach ($conclusions as $conclusion) {
+                    foreach ($rule->conclusions as $conclusion) {
                         $key = $conclusion->conclusion_code;
                         $value = $conclusion->conclusion_value;
 
