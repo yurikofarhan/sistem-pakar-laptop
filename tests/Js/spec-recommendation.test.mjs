@@ -24,10 +24,10 @@ import {
     hasAnyInferredSpec,
 } from '../../resources/js/utils/specRecommendation.ts';
 
-test('format processor kelas dasar/menengah/tinggi ke label mudah dipahami', () => {
-    assert.equal(formatInferredSpecValue('rec_processor', 'kelas-dasar'), 'Processor kelas dasar');
-    assert.equal(formatInferredSpecValue('rec_processor', 'kelas-menengah'), 'Processor kelas menengah');
-    assert.equal(formatInferredSpecValue('rec_processor', 'kelas-tinggi'), 'Processor kelas tinggi');
+test('format processor menampilkan padanan seri Intel dan AMD tanpa mengarang model atau generasi', () => {
+    assert.equal(formatInferredSpecValue('rec_processor', 'kelas-dasar'), 'Kelas dasar — Intel Core i3 atau AMD Ryzen 3');
+    assert.equal(formatInferredSpecValue('rec_processor', 'kelas-menengah'), 'Kelas menengah — Intel Core i5 atau AMD Ryzen 5');
+    assert.equal(formatInferredSpecValue('rec_processor', 'kelas-tinggi'), 'Kelas tinggi — Intel Core i7 atau AMD Ryzen 7');
 });
 
 test('format RAM dan storage menampilkan kapasitas tanpa klaim SSD', () => {
@@ -69,7 +69,7 @@ test('collectRecommendedSpecs hanya memuat atribut yang benar-benar disimpulkan'
         ['rec_processor', 'rec_ram_gb', 'rec_gpu']
     );
     assert.equal(specs[0].label, 'Processor');
-    assert.equal(specs[0].value, 'Processor kelas menengah');
+    assert.equal(specs[0].value, 'Kelas menengah — Intel Core i5 atau AMD Ryzen 5');
     assert.equal(specs[1].label, 'RAM');
     assert.equal(specs[1].value, 'RAM 16 GB');
     assert.equal(specs[2].label, 'GPU');
@@ -98,7 +98,7 @@ test('hasAnyInferredSpec benar hanya bila setidaknya satu kesimpulan spesifikasi
 test('INFERRED_SPEC_FIELDS hanya atribut yang didukung basis pengetahuan', () => {
     assert.deepEqual(
         [...INFERRED_SPEC_FIELDS].sort(),
-        ['rec_gpu', 'rec_processor', 'rec_ram_gb', 'rec_storage_gb'].sort()
+        ['rec_battery_wh', 'rec_gpu', 'rec_processor', 'rec_ram_gb', 'rec_storage_gb', 'rec_weight_kg'].sort()
     );
 });
 
@@ -106,4 +106,16 @@ test('label tampilan tersedia untuk seluruh field kesimpulan', () => {
     for (const field of INFERRED_SPEC_FIELDS) {
         assert.ok(INFERRED_SPEC_LABELS[field], `label untuk ${field} ada`);
     }
+});
+
+test('format weight (berat) ke unit jam', () => {
+    assert.equal(formatInferredSpecValue('rec_weight_kg', '1.5'), '1.5 kg');
+    assert.equal(formatInferredSpecValue('rec_weight_kg', '2.2'), '2.2 kg');
+    assert.equal(formatInferredSpecValue('rec_weight_kg', '1.0'), '1.0 kg');
+});
+
+test('format battery ke unit Wh', () => {
+    assert.equal(formatInferredSpecValue('rec_battery_wh', '45'), '45 Wh');
+    assert.equal(formatInferredSpecValue('rec_battery_wh', '56'), '56 Wh');
+    assert.equal(formatInferredSpecValue('rec_battery_wh', '44'), '44 Wh');
 });

@@ -1,19 +1,20 @@
 <template>
     <AdminLayout>
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center mb-8">
-                <inertia-link
+        <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+            <div class="mb-6">
+                <Link
                     :href="route('admin.rules.index')"
-                    class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 mr-4"
+                    class="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft transition hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
-                    ← Kembali
-                </inertia-link>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+                    <span aria-hidden="true">←</span>
+                    Kembali ke daftar aturan
+                </Link>
+                <h1 class="mt-3 text-2xl font-bold text-ink sm:text-3xl">
                     Tambah Aturan
                 </h1>
             </div>
 
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
+            <div class="bg-surface rounded-xl shadow-sm p-6">
                 <RuleForm
                     :operators="operators"
                     :array-operators="arrayOperators"
@@ -25,7 +26,7 @@
 </template>
 
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { route } from '@/route';
 
 // Router Inertia tidak bisa dipakai langsung di handler inline template

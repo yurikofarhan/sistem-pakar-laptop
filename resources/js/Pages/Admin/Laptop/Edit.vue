@@ -1,19 +1,19 @@
 <template>
     <AdminLayout>
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center mb-8">
-                <inertia-link
-                    :href="route('admin.laptops.index')"
-                    class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 mr-4"
-                >
-                    ← Kembali
-                </inertia-link>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-                    Edit Laptop
-                </h1>
-            </div>
+        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+            <PageHeader title="Edit Laptop" :subtitle="`${spec.brand} ${spec.model}`">
+                <template #actions>
+                    <Link
+                        :href="route('admin.laptops.index')"
+                        class="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink-soft transition hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        <span aria-hidden="true">←</span>
+                        Kembali ke daftar
+                    </Link>
+                </template>
+            </PageHeader>
 
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
+            <div class="rounded-xl border border-line bg-surface p-6 shadow-sm">
                 <LaptopForm
                     :initial-data="spec"
                     :is-edit="true"
@@ -25,8 +25,9 @@
 </template>
 
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { route } from '@/route';
+import PageHeader from '@/components/PageHeader.vue';
 
 // Router Inertia tidak bisa dipakai langsung di handler inline template
 // (quirk vue-tsc) — bungkus lewat fungsi script-setup.

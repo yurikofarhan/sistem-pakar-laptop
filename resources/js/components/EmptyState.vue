@@ -1,8 +1,8 @@
 <template>
     <div class="text-center py-12">
         <slot name="icon">
-            <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="w-16 h-16 bg-canvas dark:bg-[#334e68] rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                         stroke-linecap="round"
                         stroke-linejoin="round"
@@ -13,10 +13,10 @@
             </div>
         </slot>
 
-        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">
+        <h3 class="text-lg font-semibold text-ink mb-2">
             {{ title }}
         </h3>
-        <p v-if="description" class="text-gray-500 dark:text-gray-400 mb-6 max-w-md mx-auto break-words">
+        <p v-if="description" class="text-ink-soft mb-6 max-w-md mx-auto break-words">
             {{ description }}
         </p>
         <div v-else class="mb-6"></div>

@@ -157,9 +157,10 @@ class SpecificationInferenceTest extends TestCase
         // Tidak ada GPU dedicated — kondisi grafis tinggi TIDAK terpenuhi.
         $this->assertArrayNotHasKey('dedicated_fake', $facts);
         $this->assertSame('integrated', $facts['rec_gpu']);
-        // Multitasking tidak tinggi → tidak ada kesimpulan RAM dari rule itu.
-        // RAM 16 hanya boleh muncul dari aturan programming/gaming berat.
-        $this->assertArrayNotHasKey('rec_ram_gb', $facts);
+        // Multitasking tidak tinggi → tidak ada kesimpulan RAM 16 dari rule itu.
+        // RAM 8 berasal dari aturan aplikasi ringan (ms-office), bukan spec berat.
+        $this->assertSame('8', (string) $facts['rec_ram_gb']);
+        $this->assertNotSame('16', (string) $facts['rec_ram_gb']);
     }
 
     // ------------------------------------------------------------------
@@ -265,8 +266,9 @@ class SpecificationInferenceTest extends TestCase
         $names = Rule::where('is_active', true)->pluck('name');
         $this->assertSame($names->count(), $names->unique()->count());
 
-        // Jumlah rule = sum dari yang dibuat RuleDataSeeder + SpecificationRuleSeeder.
-        $this->assertSame(19, Rule::count());
+        // Jumlah rule = RuleDataSeeder + SpecificationRuleSeeder (19) + 5 rule
+        // kuliah dari migration 2026_11_08_000002 = 24.
+        $this->assertSame(24, Rule::count());
 
         // Aturan spesifikasi muncul sekali.
         $this->assertSame(1, Rule::where('name', 'Programming Berat')->count());
@@ -275,6 +277,13 @@ class SpecificationInferenceTest extends TestCase
         $this->assertSame(1, Rule::where('name', 'Virtual Machine Berat')->count());
         $this->assertSame(1, Rule::where('name', 'Kebutuhan Video Editing')->count());
         $this->assertSame(1, Rule::where('name', 'Kebutuhan CAD/3D')->count());
+
+        // Rule kuliah dari migration muncul sekali (idempoten).
+        $this->assertSame(1, Rule::where('name', 'Kuliah Gaming Grafis Tinggi')->count());
+        $this->assertSame(1, Rule::where('name', 'Kuliah Gaming Grafis Sedang')->count());
+        $this->assertSame(1, Rule::where('name', 'Kuliah Gaming Grafis Rendah')->count());
+        $this->assertSame(1, Rule::where('name', 'Kuliah Aplikasi Berat')->count());
+        $this->assertSame(1, Rule::where('name', 'Kuliah Aplikasi Ringan')->count());
     }
 
     // ------------------------------------------------------------------

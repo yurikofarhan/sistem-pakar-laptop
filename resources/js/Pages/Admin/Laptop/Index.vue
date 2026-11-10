@@ -1,6 +1,6 @@
 <template>
     <AdminLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="w-full">
             <PageHeader title="Manajemen Laptop" :subtitle="`${specs.total} laptop terdaftar.`">
                 <template #actions>
                     <Button :href="route('admin.laptops.create')" variant="primary">
@@ -36,22 +36,22 @@
             <Card v-if="specs.data.length > 0" :padded="false">
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[760px]">
-                        <thead class="bg-gray-50 dark:bg-gray-900/50">
+                        <thead class="bg-canvas/60 dark:bg-[#1b3047]">
                             <tr>
                                 <SortableHeader label="Brand & Model" column="brand" :sort="sort" @sort-change="onSortChange" />
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Processor</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">RAM</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Storage</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Processor</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">RAM</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Storage</th>
                                 <SortableHeader label="Harga" column="price" :sort="sort" @sort-change="onSortChange" />
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-ink-soft uppercase tracking-wider">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            <tr v-for="spec in specs.data" :key="spec.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <tbody class="divide-y divide-line">
+                            <tr v-for="spec in specs.data" :key="spec.id" class="hover:bg-canvas/60 dark:hover:bg-[#2c455f] transition-colors">
                                 <td class="px-6 py-4">
                                     <div
-                                        class="text-sm font-medium text-gray-900 dark:text-white max-w-[14rem] truncate"
+                                        class="text-sm font-medium text-ink max-w-[14rem] truncate"
                                         :title="`${spec.brand} ${spec.model}`"
                                     >
                                         {{ spec.brand }} {{ spec.model }}
@@ -59,24 +59,24 @@
                                 </td>
                                 <td class="px-6 py-4">
                                     <div
-                                        class="text-sm text-gray-600 dark:text-gray-400 max-w-[12rem] truncate"
+                                        class="text-sm text-ink-soft max-w-[12rem] truncate"
                                         :title="spec.processor"
                                     >
                                         {{ spec.processor }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                    <div class="text-sm text-ink-soft whitespace-nowrap">
                                         {{ spec.ram_gb }} GB
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                    <div class="text-sm text-ink-soft whitespace-nowrap">
                                         {{ spec.storage_gb }} GB
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap">
+                                    <div class="text-sm font-medium text-ink whitespace-nowrap">
                                         {{ formatRupiah(spec.price) }}
                                     </div>
                                 </td>
@@ -89,7 +89,7 @@
                                     <div class="flex justify-end gap-2">
                                         <inertia-link
                                             :href="route('admin.laptops.show', spec.id)"
-                                            class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300"
+                                            class="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
                                         >
                                             Detail
                                         </inertia-link>
@@ -121,7 +121,7 @@
                 </div>
 
                 <!-- Pagination + rentang data + per-page -->
-                <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                <div class="px-6 py-4 border-t border-line">
                     <Pagination :links="specs.links" :meta="paginationMeta" />
                 </div>
             </Card>

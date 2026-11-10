@@ -3,7 +3,7 @@
  * (tanpa Vue) agar dapat diuji lewat node --test dan dipakai ulang oleh
  * DiagnosticSession/Show.vue.
  *
- * Sumber data: `diagnostic_session.inference_result.final_facts`.
+ * Sumber `diagnostic_session.inference_result.final_facts`.
  * Hanya menyebutkan atribut yang benar-benar disimpulkan aturan.
  * Tidak menambahkan `SSD` pada storage karena basis pengetahuan hanya
  * menentukan kapasitas, bukan jenis storage. Tidak mengubah kelas processor
@@ -16,6 +16,8 @@ export const INFERRED_SPEC_FIELDS: readonly string[] = [
     'rec_ram_gb',
     'rec_storage_gb',
     'rec_gpu',
+    'rec_weight_kg',
+    'rec_battery_wh',
 ];
 
 /** Label tampilan tiap atribut kesimpulan. */
@@ -24,6 +26,8 @@ export const INFERRED_SPEC_LABELS: Readonly<Record<string, string>> = {
     rec_ram_gb: 'RAM',
     rec_storage_gb: 'Penyimpanan',
     rec_gpu: 'GPU',
+    rec_weight_kg: 'Berat',
+    rec_battery_wh: 'Baterai',
 };
 
 /**
@@ -40,9 +44,9 @@ export function formatInferredSpecValue(key: string, value: unknown): string {
         case 'rec_processor':
             return (
                 {
-                    'kelas-dasar': 'Processor kelas dasar',
-                    'kelas-menengah': 'Processor kelas menengah',
-                    'kelas-tinggi': 'Processor kelas tinggi',
+                    'kelas-dasar': 'Kelas dasar — Intel Core i3 atau AMD Ryzen 3',
+                    'kelas-menengah': 'Kelas menengah — Intel Core i5 atau AMD Ryzen 5',
+                    'kelas-tinggi': 'Kelas tinggi — Intel Core i7 atau AMD Ryzen 7',
                 }[raw] ?? raw
             );
         case 'rec_ram_gb':
@@ -58,6 +62,10 @@ export function formatInferredSpecValue(key: string, value: unknown): string {
                     integrated: 'GPU terintegrasi',
                 }[raw] ?? raw
             );
+        case 'rec_weight_kg':
+            return /^\d+(\.\d+)?$/.test(raw) ? `${raw} kg` : raw;
+        case 'rec_battery_wh':
+            return /^\d+(\.\d+)?$/.test(raw) ? `${raw} Wh` : raw;
         default:
             return raw;
     }

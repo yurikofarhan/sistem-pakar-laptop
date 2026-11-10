@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\UserController;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -27,9 +28,9 @@ class AdminUserManagementTest extends TestCase
     public function test_user_routes_registered_with_correct_action_and_admin_middleware(): void
     {
         $routes = [
-            'admin.users.index' => [\App\Http\Controllers\Admin\UserController::class, 'index', 'GET'],
-            'admin.users.role' => [\App\Http\Controllers\Admin\UserController::class, 'updateRole', 'PATCH'],
-            'admin.users.password' => [\App\Http\Controllers\Admin\UserController::class, 'updatePassword', 'PATCH'],
+            'admin.users.index' => [UserController::class, 'index', 'GET'],
+            'admin.users.role' => [UserController::class, 'updateRole', 'PATCH'],
+            'admin.users.password' => [UserController::class, 'updatePassword', 'PATCH'],
         ];
 
         foreach ($routes as $name => [$controller, $method, $verb]) {
@@ -67,6 +68,106 @@ class AdminUserManagementTest extends TestCase
 
         // Bukan redirect — halaman langsung dirender.
         $this->assertFalse($response->isRedirect(), 'Request admin ke /admin/users tidak boleh redirect');
+    }
+
+    public function test_admin_can_create_new_user_with_valid_data(): void
+    {
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)
+            ->from(route('admin.users.index'))
+            ->post(route('admin.users.store'), [
+                'name' => 'Pengguna Baru',
+                'email' => 'pengguna.baru@example.test',
+                'password' => 'PasswordBaru123!',
+                'password_confirmation' => 'PasswordBaru123!',
+                'role' => 'user',
+            ]);
+
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('users', [
+            'name' => 'Pengguna Baru',
+            'email' => 'pengguna.baru@example.test',
+            'role' => 'user',
+        ]);
+
+        $newUser = User::where('email', 'pengguna.baru@example.test')->first();
+        $this->assertTrue(Hash::check('PasswordBaru123!', $newUser->password));
+    }
+
+    public function test_create_user_rejects_duplicate_email(): void
+    {
+        $admin = $this->admin();
+        User::factory()->create(['email' => 'duplikat@example.test']);
+
+        $response = $this->actingAs($admin)
+            ->from(route('admin.users.index'))
+            ->post(route('admin.users.store'), [
+                'name' => 'Duplikat',
+                'email' => 'duplikat@example.test',
+                'password' => 'PasswordBaru123!',
+                'password_confirmation' => 'PasswordBaru123!',
+                'role' => 'user',
+            ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertCount(1, User::where('email', 'duplikat@example.test')->get());
+    }
+
+    public function test_create_user_rejects_mismatched_password_confirmation(): void
+    {
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)
+            ->from(route('admin.users.index'))
+            ->post(route('admin.users.store'), [
+                'name' => 'Pengguna',
+                'email' => 'pengguna@example.test',
+                'password' => 'PasswordBaru123!',
+                'password_confirmation' => 'PasswordSalah999!',
+                'role' => 'user',
+            ]);
+
+        $response->assertSessionHasErrors('password');
+        $this->assertDatabaseMissing('users', ['email' => 'pengguna@example.test']);
+    }
+
+    public function test_create_user_rejects_invalid_role(): void
+    {
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)
+            ->from(route('admin.users.index'))
+            ->post(route('admin.users.store'), [
+                'name' => 'Pengguna',
+                'email' => 'pengguna@example.test',
+                'password' => 'PasswordBaru123!',
+                'password_confirmation' => 'PasswordBaru123!',
+                'role' => 'superadmin',
+            ]);
+
+        $response->assertSessionHasErrors('role');
+        $this->assertDatabaseMissing('users', ['email' => 'pengguna@example.test']);
+    }
+
+    public function test_regular_user_cannot_create_new_user(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $response = $this->actingAs($user)
+            ->from(route('admin.users.index'))
+            ->post(route('admin.users.store'), [
+                'name' => 'Pengguna Baru',
+                'email' => 'pengguna.baru@example.test',
+                'password' => 'PasswordBaru123!',
+                'password_confirmation' => 'PasswordBaru123!',
+                'role' => 'user',
+            ]);
+
+        $response->assertStatus(403);
+        $this->assertDatabaseMissing('users', ['email' => 'pengguna.baru@example.test']);
     }
 
     // ------------------------------------------------------------

@@ -79,16 +79,22 @@ export function advanceStep(current: number, valid: boolean): number {
 /**
  * Validasi klien per langkah: field wajib harus terisi.
  * Server tetap otoritatif — ini hanya UX per langkah.
+ *
+ * `requiredByStep` opsional: bila diberikan (mis. dari schema backend),
+ * field wajib mengikuti schema sehingga menonaktifkan pertanyaan di admin
+ * tidak membuat wizard buntu.
  */
 export function validateWizardStep(
     step: number,
     values: WizardValues,
-    steps: WizardStep[]
+    steps: WizardStep[],
+    requiredByStep?: Record<number, readonly string[]>
 ): WizardValidation {
     const definition = steps.find((_, index) => index + 1 === step);
+    const requiredFields = requiredByStep?.[step] ?? definition?.requiredFields ?? [];
     const errors: Record<string, string> = {};
 
-    for (const field of definition?.requiredFields ?? []) {
+    for (const field of requiredFields) {
         const value = values[field];
         if (Array.isArray(value)) {
             // Multi-select: minimal satu pilihan.

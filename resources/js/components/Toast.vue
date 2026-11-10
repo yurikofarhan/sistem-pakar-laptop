@@ -17,10 +17,10 @@
                 v-for="toast in toasts"
                 :key="toast.id"
                 :role="toast.type === 'error' ? 'alert' : 'status'"
-                class="pointer-events-auto w-full flex items-start gap-3 rounded-lg border px-4 py-3 shadow-md text-sm font-medium bg-white dark:bg-gray-800"
+                class="pointer-events-auto w-full flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg text-sm font-medium bg-surface"
                 :class="toast.type === 'error'
-                    ? 'border-red-500 dark:border-red-400 text-gray-800 dark:text-gray-100'
-                    : 'border-green-500 dark:border-green-400 text-gray-800 dark:text-gray-100'"
+                    ? 'border-red-500 dark:border-red-400 text-ink'
+                    : 'border-green-500 dark:border-green-400 text-ink'"
             >
                 <!-- Ikon status -->
                 <svg v-if="toast.type === 'error'" class="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

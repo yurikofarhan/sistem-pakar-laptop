@@ -10,4 +10,77 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Design tokens — sesuai mockup light & dark */
+    --color-canvas: #e8ecf1;
+    --color-surface: #ffffff;
+    --color-line: #d0d8e0;
+    --color-muted: #8b95a5;
+    --color-steel: #5a6c7d;
+    --color-navy: #102a43;
+    --color-primary: #1d4ed8;
+    --color-primary-hover: #163aa0;
+    --color-primary-soft: #e0ecf9;
+
+    --color-ink: #1a2a3a;
+    --color-ink-soft: #5a6c7d;
+}
+
+/* Dark mode overrides — utilities memakai var() sehingga ikut berubah. */
+.dark {
+    --color-canvas: #0f1b28;
+    --color-surface: #1a2a3a;
+    --color-line: #2a3a4a;
+    --color-muted: #7a8a9a;
+    --color-steel: #a0b0c0;
+    --color-navy: #0a1420;
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-primary-soft: #1e3a5f;
+
+    --color-ink: #e8ecf1;
+    --color-ink-soft: #a0b0c0;
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Fokus konsisten, tanpa ungu. */
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    /* Scrollbar halus */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-muted) transparent;
+    }
+}
+
+@layer utilities {
+    .card-surface {
+        background-color: var(--color-surface);
+        border: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+    }
+
+    .text-muted-ink {
+        color: var(--color-ink-soft);
+    }
+
+    /* Scrollbar horizontal untuk tabel di layar kecil */
+    .table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
 }

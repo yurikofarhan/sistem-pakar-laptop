@@ -5,12 +5,12 @@
             <span
                 v-for="value in modelValue"
                 :key="value"
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
             >
                 {{ labelOf(value) }}
                 <button
                     type="button"
-                    class="rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    class="rounded-full hover:bg-blue-100 dark:hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     :aria-label="`Hapus ${labelOf(value)}`"
                     @click="removeValue(value)"
                 >
@@ -33,7 +33,7 @@
                 :id="inputId"
                 :placeholder="placeholder"
                 aria-activedescendant="isOpen && highlightedIndex >= 0 && filteredOptions[highlightedIndex] ? `${listboxId}-opt-${filteredOptions[highlightedIndex].value}` : undefined"
-                class="block w-full px-3 py-2 text-sm rounded-md border shadow-sm transition-colors placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-900 border-gray-300 dark:bg-gray-700 dark:text-white dark:border-gray-600 dark:placeholder-gray-500 dark:focus:ring-indigo-500"
+                class="block w-full px-3 py-2.5 text-sm rounded-xl border border-line bg-surface text-ink shadow-sm transition-colors placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary dark:bg-surface dark:border-line dark:text-ink"
                 @focus="isOpen = true"
                 @input="onQueryInput"
                 @keydown="onKeydown"
@@ -50,7 +50,7 @@
                 :id="listboxId"
                 role="listbox"
                 :aria-label="label"
-                class="mt-1 w-full max-h-60 overflow-auto rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg"
+                class="mt-1 w-full max-h-60 overflow-auto rounded-md border border-line bg-surface shadow-lg"
             >
                 <li
                     v-for="(option, index) in filteredOptions"
@@ -61,21 +61,21 @@
                     :class="[
                         'px-3 py-2 text-sm cursor-pointer flex items-center justify-between gap-2 focus:outline-none',
                         isOpen && highlightedIndex === index
-                            ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'
-                            : 'text-gray-800 dark:text-gray-200'
+                            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
+                            : 'text-ink'
                     ]"
                     @mousedown.prevent="toggleOption(option.value)"
                     @mouseenter="highlightedIndex = index"
                 >
                     <span class="break-words">
                         <span class="block">{{ option.label }}</span>
-                        <span v-if="option.hint" class="block text-xs text-gray-500 dark:text-gray-400">
+                        <span v-if="option.hint" class="block text-xs text-ink-soft">
                             {{ option.hint }}
                         </span>
                     </span>
-                    <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">Pilih</span>
+                    <span class="text-xs text-ink-soft shrink-0">Pilih</span>
                 </li>
-                <li v-if="filteredOptions.length === 0" class="px-3 py-4 text-sm text-gray-500 dark:text-gray-400">
+                <li v-if="filteredOptions.length === 0" class="px-3 py-4 text-sm text-ink-soft">
                     {{ emptyText }}
                 </li>
             </ul>

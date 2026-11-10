@@ -1,15 +1,17 @@
 <template>
-    <div class="flex items-start justify-between gap-4 mb-8">
-        <div class="min-w-0">
-            <h1 class="text-3xl font-bold text-gray-900 dark:text-white break-words">
-                {{ title }}
-            </h1>
-            <p v-if="subtitle || $slots.subtitle" class="text-gray-600 dark:text-gray-400 mt-1">
-                <slot name="subtitle">{{ subtitle }}</slot>
-            </p>
-        </div>
-        <div v-if="$slots.actions" class="flex items-center gap-3 shrink-0">
-            <slot name="actions" />
+    <div class="mb-6 rounded-2xl border border-line bg-surface px-5 py-4 shadow-sm sm:px-6 sm:py-5">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+                <h1 class="break-words text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                    {{ title }}
+                </h1>
+                <p v-if="subtitle || $slots.subtitle" class="mt-1.5 text-sm text-ink-soft sm:text-base">
+                    <slot name="subtitle">{{ subtitle }}</slot>
+                </p>
+            </div>
+            <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-3">
+                <slot name="actions" />
+            </div>
         </div>
     </div>
 </template>

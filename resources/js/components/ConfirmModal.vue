@@ -5,7 +5,7 @@
         :max-width="maxWidth"
         @close="emit('cancel')"
     >
-        <div class="text-sm text-gray-600 dark:text-gray-400">
+        <div class="text-sm text-ink-soft">
             <slot />
         </div>
 

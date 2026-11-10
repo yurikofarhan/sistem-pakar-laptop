@@ -1,7 +1,7 @@
 <template>
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <!-- Rentang data + total hasil -->
-        <p v-if="meta" class="text-sm text-gray-600 dark:text-gray-400">
+        <p v-if="meta" class="text-sm text-ink-soft">
             <template v-if="meta.total > 0">
                 Menampilkan {{ meta.from }}–{{ meta.to }} dari {{ meta.total }} data
             </template>
@@ -13,11 +13,11 @@
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-3 sm:justify-end">
             <!-- Jumlah baris per halaman (server-side) -->
-            <label v-if="meta" class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+            <label v-if="meta" class="flex items-center gap-2 text-sm text-ink-soft">
                 <span class="whitespace-nowrap">Per halaman</span>
                 <select
                     :value="meta.perPage"
-                    class="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    class="rounded-lg border border-line bg-surface text-sm text-ink px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
                     @change="onPerPageChange"
                 >
                     <option v-for="option in perPageOptions" :key="option" :value="option">
@@ -33,21 +33,21 @@
                     <Link
                         v-if="link.url && !link.active"
                         :href="link.url"
-                        class="px-3 py-1 text-sm rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="px-3 py-1.5 text-sm rounded-lg text-ink-soft hover:bg-canvas dark:hover:bg-[#334e68] focus:outline-none focus:ring-2 focus:ring-primary"
                         @click="emit('click', link)"
                     >
                         {{ link.label }}
                     </Link>
                     <span
                         v-else-if="link.active"
-                        class="px-3 py-1 text-sm rounded-md bg-indigo-600 text-white"
+                        class="px-3 py-1.5 text-sm rounded-lg bg-primary text-white"
                         aria-current="page"
                     >
                         {{ link.label }}
                     </span>
                     <span
                         v-else
-                        class="px-3 py-1 text-sm text-gray-400 dark:text-gray-600"
+                        class="px-3 py-1 text-sm text-muted dark:text-ink-soft"
                         aria-disabled="true"
                     >
                         {{ link.label }}

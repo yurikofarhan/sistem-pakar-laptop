@@ -82,7 +82,11 @@ class LaptopSpecController extends Controller
             'weight_kg' => 'required|numeric|min:0',
         ]);
 
-        LaptopSpec::create($validated);
+        LaptopSpec::create($validated + [
+            'verification_status' => 'verified',
+            'verified_by' => $request->user()->id,
+            'verified_at' => now(),
+        ]);
 
         return redirect()->route('admin.laptops.index')
             ->with('success', 'Data laptop berhasil ditambahkan.');
@@ -140,7 +144,12 @@ class LaptopSpecController extends Controller
             'weight_kg' => 'required|numeric|min:0',
         ]);
 
-        $spec->update($validated);
+        $spec->update($validated + [
+            'verification_status' => 'verified',
+            'verified_by' => $request->user()->id,
+            'verified_at' => now(),
+            'verification_note' => null,
+        ]);
 
         return redirect()->route('admin.laptops.index')
             ->with('success', 'Data laptop berhasil diperbarui.');

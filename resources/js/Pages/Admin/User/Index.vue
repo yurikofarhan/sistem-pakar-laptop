@@ -1,10 +1,16 @@
 <template>
     <AdminLayout>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <PageHeader
-                title="Manajemen Pengguna"
-                :subtitle="`${users.total} pengguna terdaftar.`"
-            />
+        <div>
+            <PageHeader title="Manajemen Pengguna" :subtitle="`${users.total} pengguna terdaftar.`">
+                <template #actions>
+                    <Link
+                        href="/admin/users/create"
+                        class="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        + Buat Akun
+                    </Link>
+                </template>
+            </PageHeader>
 
             <!-- Search + filter role (debounce pencarian 300ms) -->
             <div class="mb-6">
@@ -30,41 +36,41 @@
             <Card v-if="users.data.length > 0" :padded="false">
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[720px]">
-                        <thead class="bg-gray-50 dark:bg-gray-900/50">
+                        <thead class="bg-canvas/60 dark:bg-[#1b3047]">
                             <tr>
                                 <SortableHeader label="Nama" column="name" :sort="sort" @sort-change="onSortChange" />
                                 <SortableHeader label="Email" column="email" :sort="sort" @sort-change="onSortChange" />
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-ink-soft uppercase tracking-wider">Role</th>
                                 <SortableHeader label="Terdaftar" column="created_at" :sort="sort" @sort-change="onSortChange" />
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-ink-soft uppercase tracking-wider">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            <tr v-for="user in users.data" :key="user.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <tbody class="divide-y divide-line">
+                            <tr v-for="user in users.data" :key="user.id" class="hover:bg-canvas/60 dark:hover:bg-[#2c455f] transition-colors">
                                 <td class="px-6 py-4">
                                     <div
-                                        class="text-sm font-medium text-gray-900 dark:text-white max-w-[14rem] truncate"
+                                        class="text-sm font-medium text-ink max-w-[14rem] truncate"
                                         :title="user.name"
                                     >
                                         {{ user.name }}
-                                        <span v-if="user.id === currentUserId" class="text-xs text-gray-400 dark:text-gray-500 font-normal">(Anda)</span>
+                                        <span v-if="user.id === currentUserId" class="text-xs text-muted dark:text-ink-soft font-normal">(Anda)</span>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div
-                                        class="text-sm text-gray-600 dark:text-gray-400 max-w-[16rem] truncate"
+                                        class="text-sm text-ink-soft max-w-[16rem] truncate"
                                         :title="user.email"
                                     >
                                         {{ user.email }}
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <StatusBadge :variant="user.role === 'admin' ? 'info' : 'neutral'">
-                                        {{ user.role === 'admin' ? 'Admin' : 'User' }}
+                                    <StatusBadge :variant="roleVariant(user.role)">
+                                        {{ roleLabel(user.role) }}
                                     </StatusBadge>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                    <div class="text-sm text-ink-soft whitespace-nowrap">
                                         {{ formatDate(user.created_at) }}
                                     </div>
                                 </td>
@@ -72,7 +78,7 @@
                                     <div class="flex justify-end gap-3">
                                         <button
                                             @click="confirmRoleChange(user)"
-                                            class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300"
+                                            class="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
                                         >
                                             Ubah Role
                                         </button>
@@ -90,7 +96,7 @@
                 </div>
 
                 <!-- Pagination + rentang data + per-page -->
-                <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                <div class="px-6 py-4 border-t border-line">
                     <Pagination :links="users.links" :meta="paginationMeta" />
                 </div>
             </Card>
@@ -126,9 +132,17 @@
         >
             <p>
                 <strong>{{ roleTarget.name }}</strong> ({{ roleTarget.email }})
-                akan diubah role-nya dari <strong>{{ roleTarget.role === 'admin' ? 'Admin' : 'User' }}</strong>
-                menjadi <strong>{{ roleTarget.role === 'admin' ? 'User' : 'Admin' }}</strong>.
+                saat ini <strong>{{ roleLabel(roleTarget.role) }}</strong>.
             </p>
+            <div class="mt-4">
+                <label for="role-select" class="mb-1 block text-sm font-medium text-ink">Role baru</label>
+                <SelectInput
+                    id="role-select"
+                    v-model="roleDraft"
+                    :options="roleChangeOptions"
+                    :disabled="roleTarget.id === currentUserId"
+                />
+            </div>
             <p v-if="roleTarget.id === currentUserId" class="mt-2 text-sm text-amber-700 dark:text-amber-300">
                 Anda tidak dapat mengubah role akun sendiri melalui halaman ini.
             </p>
@@ -141,19 +155,18 @@
             max-width="md"
             @close="closePasswordModal"
         >
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+            <p class="text-sm text-ink-soft mb-4">
                 Tetapkan password baru untuk <strong>{{ passwordTarget?.name }}</strong>
                 ({{ passwordTarget?.email }}).
             </p>
             <form class="space-y-4" @submit.prevent="submitPasswordReset">
                 <div>
-                    <label for="reset-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label for="reset-password" class="block text-sm font-medium text-ink mb-1">
                         Password Baru
                     </label>
-                    <TextInput
+                    <PasswordInput
                         id="reset-password"
                         v-model="passwordForm.password"
-                        type="password"
                         autocomplete="new-password"
                         :error="passwordErrors.password"
                     />
@@ -162,13 +175,12 @@
                     </p>
                 </div>
                 <div>
-                    <label for="reset-password-confirmation" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label for="reset-password-confirmation" class="block text-sm font-medium text-ink mb-1">
                         Konfirmasi Password
                     </label>
-                    <TextInput
+                    <PasswordInput
                         id="reset-password-confirmation"
                         v-model="passwordForm.password_confirmation"
-                        type="password"
                         autocomplete="new-password"
                         :error="passwordErrors.password_confirmation"
                     />
@@ -201,6 +213,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import SelectInput from '@/components/SelectInput.vue';
 import SortableHeader from '@/components/SortableHeader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -211,7 +224,7 @@ interface AdminUser {
     id: number;
     name: string;
     email: string;
-    role: 'user' | 'admin';
+    role: 'user' | 'mahasiswa' | 'teknisi' | 'admin';
     created_at: string;
 }
 
@@ -235,15 +248,29 @@ const props = defineProps<{
 
 const roleOptions = [
     { value: '', label: 'Semua Role' },
-    { value: 'user', label: 'User' },
+    { value: 'user', label: 'Mahasiswa' },
+    { value: 'teknisi', label: 'Teknisi' },
     { value: 'admin', label: 'Admin' },
 ];
+
+const roleChangeOptions = [
+    { value: 'user', label: 'Mahasiswa' },
+    { value: 'teknisi', label: 'Teknisi' },
+    { value: 'admin', label: 'Admin' },
+];
+
+const roleLabel = (role: string): string =>
+    role === 'admin' ? 'Admin' : role === 'teknisi' ? 'Teknisi' : 'Mahasiswa';
+
+const roleVariant = (role: string) =>
+    role === 'admin' ? 'info' : role === 'teknisi' ? 'warning' : 'neutral';
 
 const searchQuery = ref(props.filters.search || '');
 const roleFilter = ref(props.filters.role || '');
 const sort = ref(props.sort);
 
 const roleTarget = ref<AdminUser | null>(null);
+const roleDraft = ref<string>('user');
 const isUpdatingRole = ref(false);
 
 const passwordTarget = ref<AdminUser | null>(null);
@@ -334,6 +361,7 @@ const resetFilters = () => {
 
 const confirmRoleChange = (user: AdminUser) => {
     roleTarget.value = user;
+    roleDraft.value = user.role === 'mahasiswa' ? 'user' : user.role;
 };
 
 const submitRoleChange = () => {
@@ -342,7 +370,7 @@ const submitRoleChange = () => {
     isUpdatingRole.value = true;
     router.patch(
         route('admin.users.role', roleTarget.value.id),
-        { role: roleTarget.value.role === 'admin' ? 'user' : 'admin' },
+        { role: roleDraft.value },
         {
             onFinish: () => {
                 isUpdatingRole.value = false;

@@ -9,11 +9,11 @@ createInertiaApp({
         return pages[`./Pages/${name}.vue`];
     },
     // Indikator progres navigasi bawaan Inertia v3 (setupProgress di @inertiajs/core).
-    // delay 250ms agar tidak berkedip pada navigasi cepat; warna indigo terlihat
+    // delay 250ms agar tidak berkedip pada navigasi cepat; warna blue terlihat
     // pada Light dan Dark; selesai/reset otomatis oleh event inertia:finish.
     progress: {
         delay: 250,
-        color: '#6366f1',
+        color: '#2563eb',
         includeCSS: true,
         showSpinner: false,
     },

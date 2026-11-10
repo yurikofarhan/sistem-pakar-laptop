@@ -106,6 +106,8 @@ export interface MatchRequirement {
     required?: string;
     actual?: string;
     passed?: boolean;
+    /** false = data katalog tidak cukup untuk menilai (bukan lulus/gagal). */
+    evaluated?: boolean;
     source_label?: string;
     reason?: string;
 }
@@ -140,26 +142,137 @@ export function statusFromDetails(details: MatchDetails | null | undefined): str
 
 /**
  * Teks persyaratan terpenuhi/belum terpenuhi.
- * Data baru: array requirements (filter passed). Bila tidak ada yang cocok,
- * fallback ke met/unmet milik data lama.
+ * Data baru: array requirements. Syarat yang `evaluated === false` TIDAK
+ * dihitung sebagai terpenuhi (datanya tidak cukup untuk dinilai).
+ * Bila tidak ada requirements sama sekali, fallback ke met/unmet data lama.
  */
 export function requirementTexts(
     details: MatchDetails | null | undefined,
     passed: boolean,
 ): string[] {
     const reqs = details?.requirements ?? [];
-    const filtered = reqs.filter((req) => req.passed === passed);
-    if (filtered.length > 0) {
-        return filtered.map(
-            (req) =>
-                req.reason ||
-                `${req.label}: ${req.actual} (min. ${req.required} — ${req.source_label})`,
-        );
+
+    if (reqs.length > 0) {
+        return reqs
+            .filter((req) => req.passed === passed && (passed === false || req.evaluated !== false))
+            .map(
+                (req) =>
+                    req.reason ||
+                    `${req.label}: ${req.actual} (min. ${req.required} — ${req.source_label})`,
+            );
     }
+
     // Fallback data lama: array met/unmet berisi teks alasan.
     return passed
         ? (details?.met ?? details?.matches ?? [])
         : (details?.unmet ?? []);
+}
+
+/** Status satu komponen pada penilaian spesifikasi. */
+export type AssessmentStatus = 'passed' | 'failed' | 'unknown' | 'not_required';
+
+/** Spesifikasi katalog yang dipakai sebagai nilai aktual. */
+export interface AssessmentSpec {
+    processor?: string | null;
+    ram_gb?: number | null;
+    storage_gb?: number | null;
+    graphics?: string | null;
+    weight_kg?: string | number | null;
+    battery_wh?: number | string | null;
+}
+
+/** Satu baris tabel penilaian spesifikasi. */
+export interface SpecAssessmentRow {
+    key: string;
+    label: string;
+    target: string;
+    actual: string;
+    status: AssessmentStatus;
+    reason?: string;
+}
+
+/** Teks target saat aturan tidak menyimpulkan syarat komponen. */
+export const ASSESSMENT_NOT_REQUIRED = 'Tidak disyaratkan';
+
+/** Label status penilaian (dipakai badge UI). */
+export const ASSESSMENT_STATUS_LABELS: Record<AssessmentStatus, string> = {
+    passed: 'Terpenuhi',
+    failed: 'Belum terpenuhi',
+    unknown: 'Tidak dinilai',
+    not_required: 'Tidak disyaratkan',
+};
+
+/** Urutan komponen yang selalu ditampilkan pada penilaian spesifikasi. */
+export const ASSESSMENT_ROWS = [
+    { key: 'processor', label: 'Processor' },
+    { key: 'ram_gb', label: 'RAM' },
+    { key: 'storage_gb', label: 'Penyimpanan' },
+    { key: 'gpu', label: 'Graphics' },
+    { key: 'weight_kg', label: 'Berat' },
+    { key: 'battery_wh', label: 'Baterai' },
+] as const;
+
+/** Nilai aktual komponen dari katalog; kosong -> "Tidak tersedia". */
+function assessmentActual(key: string, spec: AssessmentSpec | null | undefined): string {
+    if (!spec) return COMPARE_UNAVAILABLE;
+
+    switch (key) {
+        case 'processor':
+            return spec.processor || COMPARE_UNAVAILABLE;
+        case 'ram_gb':
+            return spec.ram_gb != null ? `${spec.ram_gb} GB` : COMPARE_UNAVAILABLE;
+        case 'storage_gb':
+            return spec.storage_gb != null ? `${spec.storage_gb} GB SSD` : COMPARE_UNAVAILABLE;
+        case 'gpu':
+            return spec.graphics || COMPARE_UNAVAILABLE;
+        case 'weight_kg':
+            return spec.weight_kg != null && spec.weight_kg !== ''
+                ? `${spec.weight_kg} kg`
+                : COMPARE_UNAVAILABLE;
+        case 'battery_wh':
+            return spec.battery_wh != null && spec.battery_wh !== ''
+                ? `${spec.battery_wh} Wh`
+                : COMPARE_UNAVAILABLE;
+        default:
+            return COMPARE_UNAVAILABLE;
+    }
+}
+
+/**
+ * Susun penilaian lengkap enam komponen: target (dari aturan/inferensi),
+ * aktual (dari katalog), dan status. Komponen tanpa syarat tetap tampil
+ * sebagai "Tidak disyaratkan" agar tampilan tidak terkesan hanya menilai
+ * sebagian komponen.
+ */
+export function buildSpecAssessment(
+    details: MatchDetails | null | undefined,
+    spec: AssessmentSpec | null | undefined,
+): SpecAssessmentRow[] {
+    const requirements = details?.requirements ?? [];
+
+    return ASSESSMENT_ROWS.map(({ key, label }) => {
+        const requirement = requirements.find((req) => req.key === key);
+
+        let status: AssessmentStatus = 'not_required';
+        if (requirement) {
+            if (requirement.evaluated === false) {
+                status = 'unknown';
+            } else if (requirement.passed === true) {
+                status = 'passed';
+            } else {
+                status = 'failed';
+            }
+        }
+
+        return {
+            key,
+            label,
+            target: requirement?.required || ASSESSMENT_NOT_REQUIRED,
+            actual: assessmentActual(key, spec),
+            status,
+            reason: requirement?.reason,
+        };
+    });
 }
 
 /** Spesifikasi minimum yang dipakai tabel perbandingan. */

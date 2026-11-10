@@ -41,4 +41,24 @@ class User extends Authenticatable
     {
         return $this->role === 'admin';
     }
+
+    /**
+     * Panel teknisi: admin + teknisi.
+     */
+    public function canAccessTeknisi(): bool
+    {
+        return in_array($this->role, ['admin', 'teknisi'], true);
+    }
+
+    /**
+     * Role ternormalisasi untuk UI (data lama 'user' = mahasiswa).
+     */
+    public function displayRole(): string
+    {
+        return match ($this->role) {
+            'admin' => 'admin',
+            'teknisi' => 'teknisi',
+            default => 'mahasiswa',
+        };
+    }
 }

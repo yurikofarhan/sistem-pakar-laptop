@@ -18,10 +18,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+    ASSESSMENT_ROWS,
+    ASSESSMENT_STATUS_LABELS,
+    ASSESSMENT_NOT_REQUIRED,
     COMPARE_ROW_LABELS,
     COMPARE_UNAVAILABLE,
     MAX_COMPARE,
     RESULT_TABS,
+    buildSpecAssessment,
     compareCellValue,
     comparisonTabLabel,
     compareView,
@@ -167,4 +171,78 @@ test('compareCellValue: atribut kosong menjadi "Tidak tersedia"', () => {
     // Atribut tercatat null/kosong spesifik.
     assert.equal(compareCellValue('Graphics', { graphics: null }, formatPrice), COMPARE_UNAVAILABLE);
     assert.equal(compareCellValue('Baterai', { battery_wh: '' }, formatPrice), COMPARE_UNAVAILABLE);
+});
+
+test('requirementTexts: syarat yang tidak dievaluasi tidak dihitung terpenuhi', () => {
+    const details = {
+        requirements: [
+            { key: 'battery_wh', label: 'Baterai', passed: true, evaluated: false, reason: 'tidak tercatat, tidak dievaluasi' },
+            { key: 'ram_gb', label: 'RAM', passed: true, evaluated: true, reason: 'RAM memenuhi' },
+        ],
+    };
+
+    assert.deepEqual(requirementTexts(details, true), ['RAM memenuhi']);
+    assert.deepEqual(requirementTexts(details, false), []);
+});
+
+test('buildSpecAssessment: selalu menampilkan 6 komponen lengkap', () => {
+    const spec = {
+        processor: 'Intel Core i5',
+        ram_gb: 16,
+        storage_gb: 512,
+        graphics: 'Intel Iris Xe',
+        weight_kg: '1.5',
+        battery_wh: 54,
+    };
+    const details = {
+        requirements: [
+            { key: 'processor', label: 'Processor', required: 'kelas-tinggi', actual: 'Intel Core i5', passed: false, evaluated: true, reason: 'di bawah minimum kelas-tinggi' },
+            { key: 'gpu', label: 'GPU', required: 'GPU diskret', passed: false, evaluated: false, reason: 'tidak dapat diklasifikasikan' },
+        ],
+    };
+
+    const rows = buildSpecAssessment(details, spec);
+
+    assert.equal(rows.length, 6);
+    for (const row of rows) {
+        assert.ok(row.label, 'label komponen selalu ada');
+    }
+
+    const processor = rows.find((r) => r.key === 'processor');
+    assert.equal(processor.status, 'failed');
+    assert.equal(processor.target, 'kelas-tinggi');
+    assert.equal(processor.actual, 'Intel Core i5');
+
+    const gpu = rows.find((r) => r.key === 'gpu');
+    assert.equal(gpu.status, 'unknown', 'gpu tidak dievaluasi -> status tidak dinilai');
+    assert.equal(gpu.actual, 'Intel Iris Xe');
+
+    const ram = rows.find((r) => r.key === 'ram_gb');
+    assert.equal(ram.status, 'not_required', 'tanpa syarat -> tidak disyaratkan');
+    assert.equal(ram.target, ASSESSMENT_NOT_REQUIRED);
+    assert.equal(ram.actual, '16 GB');
+
+    const battery = rows.find((r) => r.key === 'battery_wh');
+    assert.equal(battery.actual, '54 Wh');
+});
+
+test('buildSpecAssessment: tanpa spesifikasi katalog memakai aktual kosong', () => {
+    const rows = buildSpecAssessment({ requirements: [] }, null);
+    assert.equal(rows.length, 6);
+    for (const row of rows) {
+        assert.equal(row.actual, COMPARE_UNAVAILABLE);
+        assert.equal(row.status, 'not_required');
+        assert.equal(row.target, ASSESSMENT_NOT_REQUIRED);
+    }
+});
+
+test('ASSESSMENT_ROWS urutan: processor, RAM, penyimpanan, graphics, berat, baterai', () => {
+    assert.deepEqual(
+        ASSESSMENT_ROWS.map((row) => row.key),
+        ['processor', 'ram_gb', 'storage_gb', 'gpu', 'weight_kg', 'battery_wh']
+    );
+
+    for (const status of ['passed', 'failed', 'unknown', 'not_required']) {
+        assert.ok(ASSESSMENT_STATUS_LABELS[status], `label status ${status} tersedia`);
+    }
 });

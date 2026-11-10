@@ -5,8 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Cast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LaptopSpec extends Model
 {
@@ -26,6 +26,11 @@ class LaptopSpec extends Model
         'battery_wh',
         'weight_kg',
         'is_active',
+        'verification_status',
+        'submitted_by',
+        'verified_by',
+        'verified_at',
+        'verification_note',
     ];
 
     /**
@@ -38,7 +43,31 @@ class LaptopSpec extends Model
             'battery_wh' => 'decimal:2',
             'weight_kg' => 'decimal:2',
             'is_active' => 'boolean',
+            'verified_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Hanya spesifikasi terverifikasi yang boleh dipakai rekomendasi.
+     */
+    public function scopeVerified($query)
+    {
+        return $query->where('verification_status', 'verified');
+    }
+
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function verifications(): HasMany
+    {
+        return $this->hasMany(LaptopVerification::class);
     }
 
     /**

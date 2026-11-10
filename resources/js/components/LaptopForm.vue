@@ -48,7 +48,7 @@
             </FormField>
         </div>
 
-        <div class="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex justify-end gap-3 pt-6 border-t border-line">
             <slot name="actions">
                 <Button variant="ghost" type="button" @click="$emit('cancel')">
                     Batal
@@ -82,6 +82,10 @@ interface Props {
         weight_kg: string;
     };
     isEdit?: boolean;
+    /** Route penyimpanan; default panel admin. */
+    storeRoute?: string;
+    /** Route update; default panel admin. */
+    updateRoute?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -97,6 +101,8 @@ const props = withDefaults(defineProps<Props>(), {
         weight_kg: '1.5',
     }),
     isEdit: false,
+    storeRoute: undefined,
+    updateRoute: undefined,
 });
 
 defineEmits<{
@@ -122,9 +128,9 @@ const errors = form.errors;
 
 const submit = () => {
     if (props.isEdit && props.initialData.id) {
-        form.put(route('admin.laptops.update', props.initialData.id));
+        form.put(props.updateRoute ?? route('admin.laptops.update', props.initialData.id));
     } else {
-        form.post(route('admin.laptops.store'));
+        form.post(props.storeRoute ?? route('admin.laptops.store'));
     }
 };
 </script>

@@ -2,25 +2,25 @@
     <form @submit.prevent="submit" class="space-y-6">
         <!-- Rule Metadata -->
         <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+            <h3 class="text-lg font-semibold text-ink mb-4">
                 Metadata Aturan
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="block text-sm font-medium text-ink mb-1">
                         Nama <span class="text-red-500">*</span>
                     </label>
                     <input
                         v-model="form.name"
                         type="text"
                         required
-                        class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                        class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                     />
                     <p v-if="form.errors.name" class="mt-1 text-sm text-red-600">{{ form.errors.name }}</p>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="block text-sm font-medium text-ink mb-1">
                         Prioritas <span class="text-red-500">*</span>
                     </label>
                     <input
@@ -29,31 +29,31 @@
                         required
                         min="0"
                         max="9999"
-                        class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                        class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                     />
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Lebih tinggi diproses lebih dulu.</p>
+                    <p class="mt-1 text-xs text-ink-soft">Lebih tinggi diproses lebih dulu.</p>
                     <p v-if="form.errors.priority" class="mt-1 text-sm text-red-600">{{ form.errors.priority }}</p>
                 </div>
 
                 <div class="md:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="block text-sm font-medium text-ink mb-1">
                         Deskripsi
                     </label>
                     <textarea
                         v-model="form.description"
                         rows="2"
-                        class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                        class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                     />
                     <p v-if="form.errors.description" class="mt-1 text-sm text-red-600">{{ form.errors.description }}</p>
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="block text-sm font-medium text-ink mb-1">
                         Status
                     </label>
                     <select
                         v-model="form.is_active"
-                        class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                        class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                     >
                         <option :value="true">Aktif</option>
                         <option :value="false">Nonaktif</option>
@@ -61,17 +61,17 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label class="block text-sm font-medium text-ink mb-1">
                         Aktivasi
                     </label>
                     <select
                         v-model="form.activation"
-                        class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                        class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                     >
                         <option value="once">Sekali (anti-loop)</option>
                         <option value="reusable">Dapat berulang</option>
                     </select>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">once: hanya dievaluasi satu kali per sesi.</p>
+                    <p class="mt-1 text-xs text-ink-soft">once: hanya dievaluasi satu kali per sesi.</p>
                 </div>
             </div>
         </div>
@@ -79,13 +79,13 @@
         <!-- Conditions -->
         <div>
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                <h3 class="text-lg font-semibold text-ink">
                     Kondisi <span class="text-red-500">*</span>
                 </h3>
                 <button
                     type="button"
                     @click="addCondition"
-                    class="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700"
+                    class="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700"
                 >
                     + Tambah Kondisi
                 </button>
@@ -99,38 +99,38 @@
                 <div
                     v-for="(condition, index) in form.conditions"
                     :key="index"
-                    class="border border-gray-200 dark:border-gray-700 rounded-lg p-4"
+                    class="border border-line rounded-lg p-4"
                 >
                     <div class="grid grid-cols-12 gap-3">
                         <div class="col-span-12 md:col-span-4">
-                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Fact Key</label>
+                            <label class="block text-xs text-ink-soft mb-1">Fact Key</label>
                             <input
                                 v-model="condition.fact_key"
                                 type="text"
                                 required
                                 placeholder="contoh: usage"
-                                class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                                class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                             />
                         </div>
                         <div class="col-span-12 md:col-span-3">
-                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Operator</label>
+                            <label class="block text-xs text-ink-soft mb-1">Operator</label>
                             <select
                                 v-model="condition.operator"
                                 required
-                                class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                                class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                             >
                                 <option v-for="op in props.operators" :key="op" :value="op">{{ op }}</option>
                             </select>
                         </div>
                         <div class="col-span-12 md:col-span-4">
-                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Expected Value</label>
+                            <label class="block text-xs text-ink-soft mb-1">Expected Value</label>
                             <input
                                 v-if="!isArrayOperator(condition.operator)"
                                 v-model="condition.expected_value"
                                 type="text"
                                 required
                                 placeholder="contoh: kuliah"
-                                class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                                class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                             />
                             <div v-else>
                                 <div
@@ -143,7 +143,7 @@
                                         type="text"
                                         required
                                         placeholder="nilai"
-                                        class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                                        class="flex-1 px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                                     />
                                     <button
                                         type="button"
@@ -156,7 +156,7 @@
                                 <button
                                     type="button"
                                     @click="addArrayValue(index)"
-                                    class="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700"
+                                    class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700"
                                 >
                                     + Tambah Nilai
                                 </button>
@@ -180,13 +180,13 @@
         <!-- Conclusions -->
         <div>
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                <h3 class="text-lg font-semibold text-ink">
                     Kesimpulan <span class="text-red-500">*</span>
                 </h3>
                 <button
                     type="button"
                     @click="addConclusion"
-                    class="text-sm text-indigo-600 dark:text-indigo-400 hover:text-indigo-700"
+                    class="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700"
                 >
                     + Tambah Kesimpulan
                 </button>
@@ -200,27 +200,27 @@
                 <div
                     v-for="(conclusion, index) in form.conclusions"
                     :key="index"
-                    class="border border-gray-200 dark:border-gray-700 rounded-lg p-4"
+                    class="border border-line rounded-lg p-4"
                 >
                     <div class="grid grid-cols-12 gap-3">
                         <div class="col-span-12 md:col-span-5">
-                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Conclusion Code</label>
+                            <label class="block text-xs text-ink-soft mb-1">Conclusion Code</label>
                             <input
                                 v-model="conclusion.conclusion_code"
                                 type="text"
                                 required
                                 placeholder="contoh: laptop_category"
-                                class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                                class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                             />
                         </div>
                         <div class="col-span-12 md:col-span-6">
-                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Conclusion Value</label>
+                            <label class="block text-xs text-ink-soft mb-1">Conclusion Value</label>
                             <input
                                 v-model="conclusion.conclusion_value"
                                 type="text"
                                 required
                                 placeholder="contoh: budget_student"
-                                class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:bg-gray-700 dark:text-white"
+                                class="block w-full px-3 py-2 border border-line rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm dark:bg-[#334e68] dark:text-[#F0F4F8]"
                             />
                         </div>
                         <div class="col-span-12 md:col-span-1 flex items-end justify-end">
@@ -238,19 +238,19 @@
             </div>
         </div>
 
-        <div class="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex justify-end gap-3 pt-6 border-t border-line">
             <slot name="actions">
                 <button
                     type="button"
                     @click="$emit('cancel')"
-                    class="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                    class="px-4 py-2 text-ink hover:bg-canvas dark:hover:bg-[#334e68] rounded-lg transition-colors"
                 >
                     Batal
                 </button>
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors disabled:opacity-50"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50"
                 >
                     {{ form.processing ? 'Menyimpan...' : 'Simpan' }}
                 </button>

@@ -138,6 +138,9 @@ class AdminDataTableTest extends TestCase
     public function test_rule_sort_whitelist_and_pagination_preserve_search(): void
     {
         $admin = $this->admin();
+        // Basis pengetahuan dasar (migration) sudah berisi rule; bersihkan agar
+        // urutan priority pada test ini deterministik dan tidak terpengaruh.
+        Rule::query()->delete();
         Rule::create(['name' => 'Alpha rule', 'priority' => 5, 'is_active' => true]);
         Rule::create(['name' => 'Zeta rule', 'priority' => 9, 'is_active' => true]);
         Rule::create(['name' => 'Mid rule', 'priority' => 7, 'is_active' => true]);

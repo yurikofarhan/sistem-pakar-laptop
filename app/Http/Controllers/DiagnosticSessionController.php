@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\SortsRequests;
+use App\Http\Resources\DiagnosticSessionResource;
 use App\Models\DiagnosticSession;
-use App\Models\Recommendation;
+use App\Services\ConsultationSchemaService;
 use App\Services\ForwardChainingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -18,51 +20,89 @@ class DiagnosticSessionController extends Controller
     /** Kolom yang boleh diurutkan di halaman riwayat (whitelist). */
     private const INDEX_SORTABLE = ['created_at'];
 
-    /** Key input_facts yang EKSKLUSIF mendukung multiple select (array). */
-    private const MULTI_SELECT_ALLOWED = ['application', 'secondary_needs'];
+    /** Kolom yang boleh diurutkan di API list (whitelist). */
+    private const API_SORTABLE = ['created_at', 'status'];
 
-    /** Daftar nilai yang diizinkan untuk tiap key multi-select. */
-    private const MULTI_SELECT_ALLOWED_VALUES = [
-        'application' => ['vscode', 'android-studio', 'docker', 'figma', 'photoshop', 'blender', 'sketchup', 'ms-office', 'browser'],
-        'secondary_needs' => ['gaming', 'video-editing', 'data-science', 'cad-3d', 'vm-emulator'],
-    ];
+    /** Nilai per_page yang diizinkan di API. */
+    private const API_PER_PAGE_ALLOWED = [10, 25, 50];
+
+    private ConsultationSchemaService $schemaService;
+
+    public function __construct(ConsultationSchemaService $schemaService)
+    {
+        $this->schemaService = $schemaService;
+    }
 
     /**
-     * Validasi input_facts: izinkan array hanya untuk key multi-select
-     * (application, secondary_needs) dengan elemen string dari daftar
-     * yang diizinkan. Nilai scalar lain tetap diterima (kontrak lama).
-     *
-     * Mengembalikan aturan validasi Laravel.
+     * Validasi input_facts menggunakan schema dari database atau registry fallback.
+     * Izinkan array hanya untuk field multi-select dengan elemen dari pilihan aktif.
+     * Scalar lain diterima untuk backward compatibility (kontrak API lama).
      */
     private function inputFactsRules(): array
     {
+        // Fact key lama yang tidak lagi ada di wizard tetapi tetap diterima
+        // untuk kompatibilitas API/klien lama.
+        $legacyKeys = [
+            'processor', 'ram_gb', 'storage_gb',
+            'budget', 'graphics', 'portable', 'weight_kg', 'battery_wh',
+        ];
+
+        $schema = $this->schemaService->formSchema();
+        $schemaByKey = [];
+        foreach ($schema as $field) {
+            $schemaByKey[$field['field_key']] = $field;
+        }
+
         return [
+            'wizard' => ['sometimes', 'boolean'],
             'input_facts' => [
                 'required',
                 'array',
-                function ($attribute, $value, $fail) {
+                function ($attribute, $value, $fail) use ($schemaByKey, $legacyKeys) {
                     foreach ($value as $key => $val) {
+                        $fieldConfig = $schemaByKey[$key] ?? null;
+
                         if (is_array($val)) {
-                            // Array hanya boleh untuk key multi-select.
-                            if (!in_array($key, self::MULTI_SELECT_ALLOWED, true)) {
-                                $fail("The {$attribute}.{$key} must be a scalar (string, numeric, or boolean) — array tidak diizinkan untuk field ini.");
+                            // Array hanya untuk field multi-select
+                            if (! $fieldConfig || $fieldConfig['type'] !== 'multi') {
+                                $fail("The {$attribute}.{$key} must be a scalar — array tidak diizinkan untuk field ini.");
+
                                 continue;
                             }
-                            // Setiap elemen harus string dan ada di daftar nilai yang diizinkan.
-                            $allowed = self::MULTI_SELECT_ALLOWED_VALUES[$key] ?? [];
+
+                            // Elemen harus string dan ada di pilihan aktif
+                            $allowedValues = array_map(fn ($opt) => $opt['value'], $fieldConfig['options']);
                             foreach ($val as $item) {
-                                if (!is_string($item)) {
+                                if (! is_string($item)) {
                                     $fail("The {$attribute}.{$key} must contain only strings.");
+
                                     continue;
                                 }
-                                if (!in_array($item, $allowed, true)) {
+                                if (! in_array($item, $allowedValues, true)) {
                                     $fail("The {$attribute}.{$key} contains unknown value \"{$item}\".");
                                 }
                             }
+
                             continue;
                         }
+
                         if (is_object($val)) {
                             $fail("The {$attribute}.{$key} must be a scalar (string, numeric, or boolean).");
+
+                            continue;
+                        }
+
+                        // Tolak fact key yang tidak dikenal, kecuali key lama.
+                        if (! $fieldConfig && ! in_array($key, $legacyKeys, true)) {
+                            $fail("The {$attribute}.{$key} is not a known consultation field.");
+                        }
+                    }
+
+                    // Wizard interaktif: tegakkan field wajib sesuai schema.
+                    // API/klien lama tanpa flag wizard tetap menerima fakta parsial.
+                    if (request()->boolean('wizard')) {
+                        foreach ($this->schemaService->validateInputFacts($value) as $message) {
+                            $fail($message);
                         }
                     }
                 },
@@ -71,13 +111,13 @@ class DiagnosticSessionController extends Controller
     }
 
     /**
-     * Display the create form.
+     * Display the create form dengan schema dinamis dari database atau registry.
      */
     public function create()
     {
-        // Form diagnosis hanya menerima fakta mentah (input_facts);
-        // katalog laptop tidak dipakai halaman ini sehingga tidak dikirim.
-        return inertia('DiagnosticSession/Create');
+        return inertia('DiagnosticSession/Create', [
+            'schema' => $this->schemaService->formSchema(),
+        ]);
     }
 
     /**
@@ -135,8 +175,78 @@ class DiagnosticSessionController extends Controller
                 'search' => $request->search,
                 'status' => $request->status,
             ],
-            'sort' => ($sortDirection === 'desc' ? '-' : '') . $sortColumn,
+            'sort' => ($sortDirection === 'desc' ? '-' : '').$sortColumn,
         ]);
+    }
+
+    /**
+     * Display a listing of diagnostic sessions (API, paginated).
+     *
+     * Hanya sesi milik user yang sedang login yang dikembalikan.
+     * Query parameter didukung:
+     *   - search    : cari value 'usage' di input_facts (fakta kebutuhan)
+     *   - status    : filter status sesi (contoh: completed, pending)
+     *   - sort      : whitelist kolom; '-created_at' = descending
+     *   - per_page  : default 10, maksimum 50 (whitelist)
+     *   - page      : halaman pagination
+     *
+     * @return AnonymousResourceCollection
+     */
+    public function indexApi(Request $request)
+    {
+        // Validasi parameter query (status & per_page).
+        $validated = $request->validate([
+            'status' => ['nullable', 'string', 'max:50', 'in:pending,completed'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'search' => ['nullable', 'string', 'max:255'],
+            'sort' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $query = DiagnosticSession::query()
+            ->where('user_id', $request->user()->id);
+
+        // Pencarian pada fakta keperluan penggunaan (usage) di input_facts.
+        if ($request->filled('search')) {
+            $search = mb_strtolower(trim($request->search));
+            $query->whereRaw('lower(input_facts->>?) like ?', ['usage', "%{$search}%"]);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $validated['status']);
+        }
+
+        [$sortColumn, $sortDirection] = $this->resolveSort($request, self::API_SORTABLE, 'created_at', 'desc');
+        $query->orderBy($sortColumn, $sortDirection)
+            ->orderBy('id', 'desc'); // tiebreaker deterministik
+
+        $perPage = in_array((int) $request->query('per_page', 10), self::API_PER_PAGE_ALLOWED, true)
+            ? (int) $request->query('per_page', 10)
+            : 10;
+
+        // Eager loading: rekomendasi seluruhnya (nanti ambil rank 1) + laptopSpec.
+        // Tidak memuat relasi 'user' — data pemilik tidak dikirim ke client.
+        $paginated = $query
+            ->select([
+                'id',
+                'user_id',
+                'status',
+                'input_facts',
+                'inference_result',
+                'score',
+                'created_at',
+                'updated_at',
+            ])
+            ->with([
+                'recommendations' => fn ($q) => $q
+                    ->select(['id', 'diagnostic_session_id', 'laptop_spec_id', 'rank', 'match_reason', 'match_details'])
+                    ->orderBy('rank'),
+                'recommendations.laptopSpec' => fn ($q) => $q->select(['id', 'brand', 'model', 'price']),
+            ])
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return DiagnosticSessionResource::collection($paginated);
     }
 
     /**
@@ -166,12 +276,15 @@ class DiagnosticSessionController extends Controller
 
             DB::commit();
 
+            // Load relasi SEBELUM serialisasi agar data lengkap di response.
+            $session->load('recommendations.laptopSpec');
+
             return response()->json([
                 'success' => true,
                 'message' => 'Diagnosis completed successfully',
                 'data' => [
-                    'session' => $session->load('recommendations.laptopSpec'),
-                    'recommendations_count' => count($candidates),
+                    'session' => new DiagnosticSessionResource($session),
+                    'recommendations_count' => $session->recommendations->count(),
                 ],
             ]);
         } catch (\Throwable $e) {
@@ -276,7 +389,9 @@ class DiagnosticSessionController extends Controller
      */
     public function showApi(string $id): JsonResponse
     {
-        $session = DiagnosticSession::with(['user', 'recommendations.laptopSpec'])->findOrFail($id);
+        $session = DiagnosticSession::with([
+            'recommendations.laptopSpec',
+        ])->findOrFail($id);
 
         // Otorisasi lewat DiagnosticSessionPolicy::view (hanya pemilik sesi),
         // sama dengan alur web show(). Non-pemilik -> 403.
@@ -284,7 +399,7 @@ class DiagnosticSessionController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $session,
+            'data' => new DiagnosticSessionResource($session),
         ]);
     }
 }
