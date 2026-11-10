@@ -32,11 +32,11 @@
                         </FormField>
 
                         <FormField label="Password" required :error="errors.password">
-                            <TextInput v-model="form.password" type="password" required autocomplete="new-password" placeholder="Minimal 8 karakter" />
+                            <PasswordInput v-model="form.password" required autocomplete="new-password" placeholder="Minimal 8 karakter" />
                         </FormField>
 
                         <FormField label="Konfirmasi Password" required :error="errors.password_confirmation">
-                            <TextInput v-model="form.password_confirmation" type="password" required autocomplete="new-password" placeholder="Ulangi password" />
+                            <PasswordInput v-model="form.password_confirmation" required autocomplete="new-password" placeholder="Ulangi password" />
                         </FormField>
 
                         <Button type="submit" variant="primary" :loading="isLoading" class="w-full">
@@ -56,6 +56,7 @@ import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Button from '@/components/Button.vue';
 import FormField from '@/components/FormField.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import TextInput from '@/components/TextInput.vue';
 
 interface FormState {

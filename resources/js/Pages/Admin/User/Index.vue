@@ -164,10 +164,9 @@
                     <label for="reset-password" class="block text-sm font-medium text-ink mb-1">
                         Password Baru
                     </label>
-                    <TextInput
+                    <PasswordInput
                         id="reset-password"
                         v-model="passwordForm.password"
-                        type="password"
                         autocomplete="new-password"
                         :error="passwordErrors.password"
                     />
@@ -179,10 +178,9 @@
                     <label for="reset-password-confirmation" class="block text-sm font-medium text-ink mb-1">
                         Konfirmasi Password
                     </label>
-                    <TextInput
+                    <PasswordInput
                         id="reset-password-confirmation"
                         v-model="passwordForm.password_confirmation"
-                        type="password"
                         autocomplete="new-password"
                         :error="passwordErrors.password_confirmation"
                     />
@@ -215,6 +213,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import Modal from '@/components/Modal.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import SelectInput from '@/components/SelectInput.vue';
 import SortableHeader from '@/components/SortableHeader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';

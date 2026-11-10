@@ -1,108 +1,76 @@
-# Deployment Guide — Sistem Pakar Laptop
+# Deployment — Laravel + Railway + Neon
 
-Dokumen ini menjelaskan variabel environment dan langkah deployment untuk
-production. Arsitektur target: **frontend di Vercel, backend Laravel di
-Railway, database PostgreSQL di Neon**.
+## Arsitektur
 
-> **Penting:** Jangan pernah menuliskan nilai secret asli (password, `APP_KEY`,
-> `DB_PASSWORD`, token) ke dalam dokumentasi atau commit.
+- **Railway:** satu app service menjalankan Laravel, Inertia/Vue, dan asset Vite yang dibundel. Aplikasi ini bukan frontend SPA mandiri; jangan deploy `npm run build` ke Vercel sebagai pengganti Laravel.
+- **Neon:** PostgreSQL eksternal.
+- **Vercel:** tidak dipakai untuk konfigurasi ini. Pemakaian Vercel membutuhkan pemisahan/refactor frontend dari Inertia dan Laravel.
+- Worker dan scheduler Railway belum diperlukan oleh fitur saat ini. Tambahkan service terpisah bila aplikasi mulai memproses queue atau jadwal.
 
----
+## Konfigurasi Railway
 
-## 1. Arsitektur
+Buat satu project dengan satu service aplikasi dari repository. Railway memakai `Dockerfile` di root. Service melayani HTTP pada port `8080`; health check menggunakan `/up`.
 
-- **Frontend (Vercel / Node-only platform):** Laravel tidak bisa berjalan di
-  Vercel karena membutuhkan PHP runtime. Hanya halaman statis Vue (hasil
-  `npm run build` saja yang bisa ditaruh di sana — membutuhkan refactor besar
-  untuk memisahkan SPA dari backend).
-- **Backend (Railway / Render / Forge):** Laravel + PHP 8.4+, serving REST API
-  dan halaman web Inertia.
-- **Database: Neon (PostgreSQL).**
+Atur **Pre-Deploy Command** pada Railway:
 
-Rekomendasi: satu monorepo dideploy ke Railway (backend + frontend
-ter-serve sekaligus). Vercel untuk frontend terpisah hanya jika benar-benar
-membutuhkan SPA statis.
-
----
-
-## 2. Variabel Environment (Production)
-
-Semua variabel wajib di-set di platform host backend:
-
-| Variabel | Contoh | Keterangan |
-|---|---|---|
-| `APP_ENV` | `production` | Mode production |
-| `APP_DEBUG` | `false` | Wajib `false` — menyembunyikan stack trace & env |
-| `APP_KEY` | *(generate)* | `php artisan key:generate`. **Wajib generate ulang**, jangan pakai key development |
-| `APP_URL` | `https://api.railway.app` | URL publik backend |
-| `FRONTEND_URL` | `https://frontend.vercel.app` | Origin frontend untuk CORS (tanpa trailing slash) |
-| `TRUSTED_PROXIES` | `*` | IP proxy/load balancer Railway. `*` mempercayai semua proxy (hanya production). Kosongkan di local |
-| `DB_CONNECTION` | `pgsql` | Koneksi PostgreSQL Neon |
-| `DB_HOST` | *(dari Neon)* | Host Neon, contoh `ep-xxx.us-east-1.aws.neon.tech` |
-| `DB_PORT` | `5432` | Port Neon |
-| `DB_DATABASE` | *(dari Neon)* | Nama database Neon |
-| `DB_USERNAME` | *(dari Neon)* | User database Neon |
-| `DB_PASSWORD` | *(dari Neon)* | Password database Neon |
-| `SESSION_DRIVER` | `database` | Sesi web (Inertia) |
-| `CACHE_STORE` | `database` | Rate limiter & cache bersama |
-| `QUEUE_CONNECTION` | `database` | Antrian (jika dipakai) |
-
-Catatan:
-
-- **CORS:** saat `FRONTEND_URL` di-set, `config/cors.php` mengizinkan origin
-  tersebut. Jangan pakai wildcard `*` di production. `supports_credentials`
-  bernilai `false` — konsisten dengan auth Bearer Token (Sanctum) yang tidak
-  butuh cookie.
-- **Trusted proxy:** saat `TRUSTED_PROXIES` aktif, `X-Forwarded-For` dan
-  `X-Forwarded-Proto` dipercaya sehingga `request()->ip()` membaca IP client
-  asli dan HTTPS terdeteksi benar. Konfigurasi ada di `bootstrap/app.php`
-  (`$middleware->trustProxies(...)`). Tanpa var ini di Railway, semua request
-  terlihat berasal dari IP proxy yang sama (efek rate limiting salah).
-- **Neon + Railway:** gunakan koneksi pooled Neon (`-pooler`) untuk menghindari
-  kehabisan koneksi, dan aktifkan TLS (Railway menanganinya lewat `sslmode`).
-  Set `APP_ENV=production` agar Neon menjalankan pagination/limit dengan benar.
-
----
-
-## 3. Build & Deploy (Railway)
-
-Proses deploy via Dockerfile atau `railway up`. Perintah inti:
-
-```bash
-# 1. Install dependency production (tanpa dev)
-composer install --no-dev --optimize-autoloader
-
-# 2. Install frontend dependencies
-npm ci
-
-# 3. Build asset frontend (dipanggil Blade/Inertia)
-npm run build
-
-# 4. Jalankan migrasi (jangan menggunakan seed admin otomatis)
+```sh
 php artisan migrate --force
 ```
 
-Poin penting:
+Migrasi dijalankan sebelum release aktif. Jangan jalankan seeder admin atau seeder demo otomatis di production. Buat akun admin melalui prosedur terkontrol.
 
-- **Jangan jalankan seed admin otomatis.** Infrastruktur seeder lama
-  (`ExampleDataSeeder`) hanyalah example dan tidak dipakai. Pembuatan admin
-  production harus melalui mekanisme yang aman & terverifikasi secara manual —
-  jangan memicu seeding otomatis tanpa memeriksa mekanismenya.
-- Setelah deploy, jalankan ulang cache:
-  ```bash
-  php artisan config:cache
-  php artisan route:cache
-  php artisan view:cache
-  ```
+Set environment variables berikut di Railway. Jangan simpan secret di Git:
 
----
+```ini
+APP_NAME="Sistem Pakar Laptop"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=<generated Laravel key>
+APP_URL=https://<Railway public domain>
+LOG_CHANNEL=stderr
+TRUSTED_PROXIES=*
 
-## 4. Check: Siap Deploy?
+DB_CONNECTION=pgsql
+DB_URL=<Neon connection string>
+DB_POOLED=true
+DB_DIRECT_HOST=<Neon direct host>
+DB_DIRECT_PORT=5432
+DB_DIRECT_USERNAME=<Neon username>
+DB_DIRECT_PASSWORD=<Neon password>
+DB_DIRECT_SSLMODE=require
 
-- [ ] `APP_DEBUG=false`, `APP_ENV=production`
-- [ ] `APP_KEY` diregenerate (bukan key dev)
-- [ ] `FRONTEND_URL` = origin frontend
-- [ ] `TRUSTED_PROXIES=*` (Railway)
-- [ ] Kredensial Neon benar (DB_*)
-- [ ] `php artisan migrate --force` berhasil
-- [ ] Rate limiter & CORS teruji di production URL
+SESSION_DRIVER=database
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+FILESYSTEM_DISK=local
+```
+
+Gunakan pooled Neon connection string di `DB_URL` untuk request aplikasi; gunakan host direct Neon di `DB_DIRECT_HOST` agar migrasi bekerja dengan koneksi transaction pooler. Pastikan connection string memiliki TLS (`sslmode=require`). Jika memilih direct connection saja dan tidak memakai pooler, set `DB_POOLED=false` dan `DB_URL` ke direct connection string.
+
+Generate `APP_KEY` secara lokal dengan `php artisan key:generate --show`, lalu masukkan hasilnya sebagai Railway secret. Jangan commit atau membagikan key. Aktifkan Railway public networking untuk app service.
+
+## Persistent file storage
+
+Container filesystem bersifat ephemeral. Jangan mengandalkan upload file lokal bertahan setelah redeploy atau restart. Saat ini `FILESYSTEM_DISK=local` sesuai konfigurasi aplikasi, tetapi file upload production perlu object storage persisten sebelum fitur upload digunakan untuk data yang harus dipertahankan.
+
+## Neon PostgreSQL
+
+1. Buat database/branch production di Neon.
+2. Salin pooled connection string dan direct host dari Neon dashboard.
+3. Masukkan nilainya hanya ke Railway variables/secrets sesuai tabel di atas.
+4. Jalankan migrasi melalui Railway pre-deploy command.
+5. Jangan jalankan `migrate:fresh` pada database production.
+
+## Verifikasi sebelum deploy
+
+Jalankan lokal:
+
+```sh
+composer install
+npm ci
+npm run build
+php artisan test
+npm run test:js
+```
+
+Sebelum production, uji migrasi terhadap database PostgreSQL non-production. Setelah deploy, periksa `/up`, log Railway, login, sesi, upload bila dipakai, dan koneksi database. Pastikan `APP_DEBUG=false` dan tidak ada secret di repository.

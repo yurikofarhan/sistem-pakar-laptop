@@ -40,13 +40,13 @@
 
                     <form class="mt-5 space-y-5" @submit.prevent="submitPassword">
                         <FormField label="Password Saat Ini" required :error="passwordErrors.current_password">
-                            <TextInput v-model="passwordForm.current_password" type="password" required autocomplete="current-password" />
+                            <PasswordInput v-model="passwordForm.current_password" required autocomplete="current-password" />
                         </FormField>
                         <FormField label="Password Baru" required :error="passwordErrors.password">
-                            <TextInput v-model="passwordForm.password" type="password" required autocomplete="new-password" />
+                            <PasswordInput v-model="passwordForm.password" required autocomplete="new-password" />
                         </FormField>
                         <FormField label="Konfirmasi Password Baru" required :error="passwordErrors.password_confirmation">
-                            <TextInput v-model="passwordForm.password_confirmation" type="password" required autocomplete="new-password" />
+                            <PasswordInput v-model="passwordForm.password_confirmation" required autocomplete="new-password" />
                         </FormField>
                         <div class="flex justify-end">
                             <Button type="submit" variant="primary" :loading="savingPassword">Perbarui Password</Button>
@@ -68,6 +68,7 @@ import Card from '@/components/Card.vue';
 import FormField from '@/components/FormField.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import TextInput from '@/components/TextInput.vue';
 
 interface ProfileUser {

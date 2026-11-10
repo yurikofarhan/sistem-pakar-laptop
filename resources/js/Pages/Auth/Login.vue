@@ -30,7 +30,7 @@
                         </FormField>
 
                         <FormField label="Password" required :error="errors.password">
-                            <TextInput v-model="form.password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+                            <PasswordInput v-model="form.password" required autocomplete="current-password" placeholder="••••••••" />
                         </FormField>
 
                         <CheckboxInput id="remember_me" v-model="form.remember" label="Ingat saya" />
@@ -53,6 +53,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import Button from '@/components/Button.vue';
 import CheckboxInput from '@/components/CheckboxInput.vue';
 import FormField from '@/components/FormField.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import TextInput from '@/components/TextInput.vue';
 
 interface FormState {

@@ -160,9 +160,6 @@
                                 </span>
                             </div>
                             <div class="p-1.5">
-                                <Link :href="homeHref" class="flex items-center rounded-lg px-3 py-2 text-sm text-ink hover:bg-canvas dark:hover:bg-[#334e68]">
-                                    Kembali ke Panel
-                                </Link>
                                 <Link :href="route('/')" class="flex items-center rounded-lg px-3 py-2 text-sm text-ink hover:bg-canvas dark:hover:bg-[#334e68]">
                                     Halaman Publik
                                 </Link>
@@ -225,7 +222,7 @@ const guideOpen = ref(['/admin/access-guide', '/admin/laptop-guide', '/admin/rul
 
 const user = computed(() => (page.props.auth?.user as AuthUser | null) ?? null);
 const isTeknisiPanel = computed(() => page.url.startsWith('/teknisi'));
-const panelLabel = computed(() => (isTeknisiPanel.value ? 'Panel Teknisi' : 'Panel Admin'));
+const panelLabel = computed(() => (isTeknisiPanel.value ? 'Halaman Teknisi' : 'Halaman Admin'));
 const roleLabel = computed(() => (isTeknisiPanel.value ? 'Teknisi' : 'Admin'));
 const homeHref = computed(() => (isTeknisiPanel.value ? route('teknisi.dashboard') : route('dashboard')));
 
@@ -240,7 +237,7 @@ const initials = computed(() =>
 
 const adminMenu: MenuItem[] = [
     { label: 'Dashboard', href: route('dashboard'), match: '/admin', exact: true, icon: ['M3 12h7V3H3v9Z', 'M14 21h7v-9h-7v9Z', 'M14 3h7v6h-7V3Z', 'M3 21h7v-6H3v6Z'] },
-    { label: 'Spesifikasi Laptop', href: route('admin.laptops.index'), match: '/admin/laptops', icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'] },
+    { label: 'Manajemen Laptop', href: route('admin.laptops.index'), match: '/admin/laptops', icon: ['M9.75 17 9 20l-1 1h8l-1-1-.75-3', 'M3 13h18', 'M5 17h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z'] },
     { label: 'Verifikasi Spesifikasi', href: route('admin.verifications.index'), match: '/admin/verifications', icon: ['M9 12l2 2 4-4', 'M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z'] },
     { label: 'Kelola Pertanyaan', href: route('admin.questions.index'), match: '/admin/questions', icon: ['M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'] },
     { label: 'Manajemen Aturan', href: route('admin.rules.index'), match: '/admin/rules', icon: ['M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2', 'M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2', 'M9 12h6M9 16h6'] },

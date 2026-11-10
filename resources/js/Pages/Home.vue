@@ -5,7 +5,7 @@
             <div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl"></div>
             <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"></div>
 
-            <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
+            <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-10">
                 <div>
                     <!-- Badge "Sistem Pakar" kecil di atas judul -->
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/20">
@@ -37,7 +37,7 @@
                     </div>
 
                     <!-- 3 feature cards kecil horizontal -->
-                    <div class="mt-10 grid max-w-xl grid-cols-3 gap-3">
+                    <div class="mt-7 grid max-w-xl grid-cols-3 gap-3 sm:mt-8">
                         <div v-for="feature in heroFeatures" :key="feature.label" class="rounded-xl border border-line bg-surface/80 p-3 dark:border-white/10 dark:bg-white/5">
                             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/20">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

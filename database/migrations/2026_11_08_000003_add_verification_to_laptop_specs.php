@@ -15,13 +15,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('laptop_specs', function (Blueprint $table) {
-            $table->string('verification_status', 20)->default('verified')->index()->after('is_active');
-            $table->foreignId('submitted_by')->nullable()->after('verification_status')
+            $table->string('verification_status', 20)->default('verified')->index();
+            $table->foreignId('submitted_by')->nullable()
                 ->constrained('users')->nullOnDelete();
-            $table->foreignId('verified_by')->nullable()->after('submitted_by')
+            $table->foreignId('verified_by')->nullable()
                 ->constrained('users')->nullOnDelete();
-            $table->timestamp('verified_at')->nullable()->after('verified_by');
-            $table->text('verification_note')->nullable()->after('verified_at');
+            $table->timestamp('verified_at')->nullable();
+            $table->text('verification_note')->nullable();
         });
 
         Schema::create('laptop_verifications', function (Blueprint $table) {

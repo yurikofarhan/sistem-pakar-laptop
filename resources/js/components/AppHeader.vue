@@ -72,7 +72,7 @@
                                     class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink hover:bg-canvas dark:hover:bg-[#334e68]"
                                     role="menuitem"
                                 >
-                                    Panel {{ roleLabel }}
+                                    Halaman {{ roleLabel }}
                                 </Link>
                                 <Link
                                     :href="route('profile.edit')"

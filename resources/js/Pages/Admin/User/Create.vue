@@ -35,9 +35,8 @@
 
           <!-- Password -->
           <FormField label="Password" required :error="form.errors.password">
-            <TextInput
+            <PasswordInput
               v-model="form.password"
-              type="password"
               required
               autocomplete="new-password"
               placeholder="Minimal 8 karakter, mix huruf/angka/simbol"
@@ -46,9 +45,8 @@
 
           <!-- Password Confirmation -->
           <FormField label="Konfirmasi Password" required :error="form.errors.password_confirmation">
-            <TextInput
+            <PasswordInput
               v-model="form.password_confirmation"
-              type="password"
               required
               autocomplete="new-password"
               placeholder="Ulangi password"
@@ -82,6 +80,7 @@ import { useForm, Link } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import FormField from '@/components/FormField.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
 import TextInput from '@/components/TextInput.vue';
 import SelectInput from '@/components/SelectInput.vue';
 import Button from '@/components/Button.vue';

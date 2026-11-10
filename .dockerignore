@@ -1,0 +1,14 @@
+**/.git
+**/.github
+**/.idea
+**/.vscode
+**/node_modules
+**/vendor
+**/.env
+**/.env.*
+**/storage/logs/*.log
+**/public/hot
+**/public/build
+**/docker-build.log
+**/docs
+**/tests
