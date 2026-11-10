@@ -313,16 +313,6 @@ class DiagnosticSessionController extends Controller
         $diagnosticStage = 'starting transaction';
         Log::info('Diagnostic request started', ['user_id' => $request->user()->id]);
 
-        $databaseConnection = DB::connection();
-        $databaseConnection->listen(function ($query) use (&$diagnosticStage, $request): void {
-            Log::debug('Diagnostic SQL executed', [
-                'stage' => $diagnosticStage,
-                'user_id' => $request->user()->id,
-                'sql' => $query->sql,
-                'time_ms' => $query->time,
-            ]);
-        });
-
         try {
             $session = DB::transaction(function () use ($request, $validated, $service, &$diagnosticStage): DiagnosticSession {
                 $diagnosticStage = 'creating session';

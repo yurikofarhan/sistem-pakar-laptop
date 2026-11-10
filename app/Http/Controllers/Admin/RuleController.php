@@ -86,25 +86,24 @@ class RuleController extends Controller
         $validated = $this->validateRule($request);
 
         try {
-            DB::beginTransaction();
+            $rule = DB::transaction(function () use ($validated): Rule {
+                $rule = Rule::create([
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'priority' => $validated['priority'],
+                    'is_active' => $validated['is_active'] ?? true,
+                    'activation' => $validated['activation'] ?? 'once',
+                ]);
 
-            $rule = Rule::create([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'priority' => $validated['priority'],
-                'is_active' => $validated['is_active'] ?? true,
-                'activation' => $validated['activation'] ?? 'once',
-            ]);
+                $this->saveConditions($rule, $validated['conditions'] ?? []);
+                $this->saveConclusions($rule, $validated['conclusions'] ?? []);
 
-            $this->saveConditions($rule, $validated['conditions'] ?? []);
-            $this->saveConclusions($rule, $validated['conclusions'] ?? []);
-
-            DB::commit();
+                return $rule;
+            });
 
             return redirect()->route('admin.rules.show', $rule)
                 ->with('success', 'Aturan berhasil disimpan.');
         } catch (\Throwable $e) {
-            DB::rollBack();
 
             return back()->with('error', 'Gagal menyimpan aturan. Silakan coba lagi.')->withInput();
         }
@@ -146,29 +145,26 @@ class RuleController extends Controller
         $validated = $this->validateRule($request);
 
         try {
-            DB::beginTransaction();
+            DB::transaction(function () use ($rule, $validated): void {
+                $rule->update([
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'priority' => $validated['priority'],
+                    'is_active' => $validated['is_active'] ?? true,
+                    'activation' => $validated['activation'] ?? 'once',
+                ]);
 
-            $rule->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'priority' => $validated['priority'],
-                'is_active' => $validated['is_active'] ?? true,
-                'activation' => $validated['activation'] ?? 'once',
-            ]);
+                // Replace conditions and conclusions
+                $rule->conditions()->delete();
+                $rule->conclusions()->delete();
 
-            // Replace conditions and conclusions
-            $rule->conditions()->delete();
-            $rule->conclusions()->delete();
-
-            $this->saveConditions($rule, $validated['conditions'] ?? []);
-            $this->saveConclusions($rule, $validated['conclusions'] ?? []);
-
-            DB::commit();
+                $this->saveConditions($rule, $validated['conditions'] ?? []);
+                $this->saveConclusions($rule, $validated['conclusions'] ?? []);
+            });
 
             return redirect()->route('admin.rules.show', $rule)
                 ->with('success', 'Aturan berhasil diperbarui.');
         } catch (\Throwable $e) {
-            DB::rollBack();
 
             return back()->with('error', 'Gagal memperbarui aturan. Silakan coba lagi.')->withInput();
         }
@@ -182,21 +178,18 @@ class RuleController extends Controller
         $rule = Rule::findOrFail($id);
 
         try {
-            DB::beginTransaction();
+            DB::transaction(function () use ($rule): void {
+                // Delete conditions and conclusions first
+                $rule->conditions()->delete();
+                $rule->conclusions()->delete();
 
-            // Delete conditions and conclusions first
-            $rule->conditions()->delete();
-            $rule->conclusions()->delete();
-
-            // Delete rule (history referencing old inference results remains)
-            $rule->delete();
-
-            DB::commit();
+                // Delete rule (history referencing old inference results remains)
+                $rule->delete();
+            });
 
             return redirect()->route('admin.rules.index')
                 ->with('success', 'Aturan berhasil dihapus. Riwayat diagnosis lama tetap tersimpan.');
         } catch (\Throwable $e) {
-            DB::rollBack();
 
             return back()->with('error', 'Gagal menghapus aturan. Silakan coba lagi.');
         }
