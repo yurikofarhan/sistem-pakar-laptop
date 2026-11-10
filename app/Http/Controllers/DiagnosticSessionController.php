@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 class DiagnosticSessionController extends Controller
 {
@@ -265,9 +266,13 @@ class DiagnosticSessionController extends Controller
                 'status' => 'pending',
             ]);
 
+            $diagnosticStage = 'running inference';
             $service->infer($session);
 
+            $diagnosticStage = 'generating recommendations';
             $candidates = $service->generateRecommendations($session);
+
+            $diagnosticStage = 'saving recommendations';
             $service->saveRecommendations($session, $candidates);
 
             $session->score = null;
@@ -307,34 +312,75 @@ class DiagnosticSessionController extends Controller
     public function store(Request $request, ForwardChainingService $service)
     {
         $validated = $request->validate($this->inputFactsRules());
+        $diagnosticStage = 'starting transaction';
+        Log::info('Diagnostic request started', ['user_id' => $request->user()->id]);
+
+        $databaseConnection = DB::connection();
+        $databaseConnection->listen(function ($query) use (&$diagnosticStage, $request): void {
+            Log::debug('Diagnostic SQL executed', [
+                'stage' => $diagnosticStage,
+                'user_id' => $request->user()->id,
+                'sql' => $query->sql,
+                'time_ms' => $query->time,
+            ]);
+        });
 
         try {
             DB::beginTransaction();
 
+            $diagnosticStage = 'creating session';
             $session = DiagnosticSession::create([
                 'user_id' => $request->user()->id,
                 'input_facts' => $validated['input_facts'],
                 'status' => 'pending',
             ]);
 
+            $diagnosticStage = 'running inference';
             $service->infer($session);
 
+            $diagnosticStage = 'generating recommendations';
             $candidates = $service->generateRecommendations($session);
+
+            $diagnosticStage = 'saving recommendations';
             $service->saveRecommendations($session, $candidates);
 
+            $diagnosticStage = 'completing session';
             $session->score = null;
             $session->status = 'completed';
             $session->save();
 
+            $diagnosticStage = 'committing transaction';
             DB::commit();
 
             return redirect()->route('diagnostic-sessions.show', $session)
                 ->with('success', 'Diagnosis selesai. Berikut rekomendasi untuk Anda.');
         } catch (\Throwable $e) {
+            $databaseConnection = DB::connection();
+            $transactionLevelBeforeRollback = $databaseConnection->transactionLevel();
+            $originalException = $e;
+            while ($originalException->getPrevious() !== null) {
+                $originalException = $originalException->getPrevious();
+            }
+
+            Log::error('Diagnostic processing failed before rollback', [
+                'stage' => $diagnosticStage,
+                'user_id' => $request->user()->id,
+                'transaction_level' => $transactionLevelBeforeRollback,
+                'exception_class' => $e::class,
+                'exception_code' => $e->getCode(),
+                'exception_message' => $e->getMessage(),
+                'root_exception_class' => $originalException::class,
+                'root_exception_code' => $originalException->getCode(),
+                'root_exception_message' => $originalException->getMessage(),
+            ]);
+
             DB::rollBack();
 
-            // Jangan menampilkan exception mentah ke pengguna.
-            return back()->with('error', 'Terjadi kesalahan saat memproses diagnosis. Silakan coba lagi.');
+            $errorMessage = $request->user()->canAccessAdmin()
+                ? 'Diagnostic failed: '.$originalException->getMessage()
+                : 'Terjadi kesalahan saat memproses diagnosis. Silakan coba lagi.';
+
+            return back()->with('error', $errorMessage);
         }
     }
 
