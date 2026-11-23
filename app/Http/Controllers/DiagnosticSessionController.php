@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\SortsRequests;
 use App\Http\Resources\DiagnosticSessionResource;
 use App\Models\DiagnosticSession;
 use App\Services\ConsultationSchemaService;
+use App\Services\ForwardChainingExplanationService;
 use App\Services\ForwardChainingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -378,7 +379,7 @@ class DiagnosticSessionController extends Controller
     /**
      * Display the specified diagnostic session.
      */
-    public function show(Request $request, string $id)
+    public function show(Request $request, string $id, ForwardChainingExplanationService $explanationService)
     {
         $session = DiagnosticSession::with(['user', 'recommendations.laptopSpec'])
             ->findOrFail($id);
@@ -399,6 +400,8 @@ class DiagnosticSessionController extends Controller
                 return $data;
             });
 
+        $explanations = $explanationService->forInferenceResult($session->inference_result ?? []);
+
         // Flag hasil: sesuai bila ada kandidat status `sesuai`
         // (semua persyaratan boolean lolos). Data lama tetap dibaca via
         // flag turunan `full_match` yang disimpan di match_details.
@@ -415,6 +418,7 @@ class DiagnosticSessionController extends Controller
 
         return inertia('DiagnosticSession/Show', [
             'session' => $session,
+            'forwardChainingExplanations' => $explanations,
             'recommendations' => $recommendations,
             'hasFullMatch' => $hasFullMatch,
             'isCompromise' => $recommendations->isNotEmpty() && ! $hasFullMatch,

@@ -76,12 +76,10 @@ class RuleDataSeeder extends Seeder
             ['fact_key' => 'usage', 'operator' => 'equals'],
             ['expected_value' => 'programming']
         );
-
         $rule3->conditions()->firstOrCreate(
             ['fact_key' => 'ram_gb', 'operator' => 'greater_than_or_equal'],
             ['expected_value' => '16']
         );
-
         $rule3->conclusions()->firstOrCreate(
             ['conclusion_code' => 'laptop_category'],
             ['conclusion_value' => 'programming']
@@ -127,11 +125,6 @@ class RuleDataSeeder extends Seeder
         $rule5->conditions()->firstOrCreate(
             ['fact_key' => 'usage', 'operator' => 'equals'],
             ['expected_value' => 'content-creation']
-        );
-
-        $rule5->conditions()->firstOrCreate(
-            ['fact_key' => 'ram_gb', 'operator' => 'greater_than_or_equal'],
-            ['expected_value' => '16']
         );
 
         $rule5->conclusions()->firstOrCreate(

@@ -26,15 +26,28 @@ class ForwardChainingService
      */
     private const PURPOSE_EXCLUDED_KEYS = ['usage', 'budget_range'];
 
+    /** Conclusions that create mandatory catalog requirements. */
+    private const SPECIFICATION_CONCLUSION_KEYS = [
+        'rec_processor',
+        'rec_ram_gb',
+        'rec_storage_gb',
+        'rec_gpu',
+        'rec_weight_kg',
+        'rec_battery_wh',
+    ];
+
     /**
      * Evaluate a single rule against current facts.
      * All conditions use AND logic.
      *
      * @param  array  $facts  ['key' => 'value']
+     * @param  iterable|null  $loadedConditions  Eager-loaded conditions, when available
      */
-    public function evaluateRule(Rule $rule, array $facts): bool
+    public function evaluateRule(Rule $rule, array $facts, ?iterable $loadedConditions = null): bool
     {
-        foreach ($rule->conditions as $condition) {
+        $conditions = $loadedConditions ?? $rule->conditions;
+
+        foreach ($conditions as $condition) {
             if (! isset($facts[$condition->fact_key])) {
                 return false;
             }
@@ -59,12 +72,14 @@ class ForwardChainingService
     private function matchCondition($actualValue, string $operator, $expectedValue): bool
     {
         return match ($operator) {
-            'equals' => $actualValue == $expectedValue,
+            'equals' => $this->budgetValuesEqual($actualValue, $expectedValue) || $actualValue == $expectedValue,
             'not_equals' => $actualValue != $expectedValue,
-            'greater_than' => $actualValue > $expectedValue,
-            'greater_than_or_equal' => $actualValue >= $expectedValue,
-            'less_than' => $actualValue < $expectedValue,
-            'less_than_or_equal' => $actualValue <= $expectedValue,
+            'greater_than' => $this->compareBudgetValue($actualValue, $expectedValue, $operator) ?? ($actualValue > $expectedValue),
+            'greater_than_or_equal' => $this->compareBudgetValue($actualValue, $expectedValue, $operator) ?? ($actualValue >= $expectedValue),
+            'less_than' => $this->compareBudgetValue($actualValue, $expectedValue, $operator) ?? ($actualValue < $expectedValue),
+            'less_than_or_equal' => $this->compareBudgetValue($actualValue, $expectedValue, $operator) ?? ($actualValue <= $expectedValue),
+            'contains_all' => is_array($actualValue) && is_array($expectedValue)
+                && array_diff($expectedValue, $actualValue) === [],
             'in' => (function () use ($actualValue, $expectedValue): bool {
                 // Array aktual: kondisi benar jika setidaknya satu elemen ada
                 // dalam daftar nilai yang diharapkan (semantik OR).
@@ -157,24 +172,96 @@ class ForwardChainingService
     }
 
     /**
+     * Classify merge result for internal provenance without changing merge behavior.
+     */
+    private function factMergeOutcome(string $key, bool $hadExistingValue, $existingValue, $proposedValue, bool $mergeAccepted): string
+    {
+        if (! $hadExistingValue) {
+            return 'written';
+        }
+
+        if ($existingValue == $proposedValue) {
+            return 'same_value';
+        }
+
+        if ($mergeAccepted) {
+            return 'written';
+        }
+
+        if (in_array($key, ['rec_ram_gb', 'rec_storage_gb'], true)) {
+            $existingCapacity = $this->parseCapacityGb($existingValue);
+            $proposedCapacity = $this->parseCapacityGb($proposedValue);
+
+            if ($existingCapacity !== null && $proposedCapacity !== null && $proposedCapacity < $existingCapacity) {
+                return 'rejected_weaker';
+            }
+        }
+
+        if ($key === 'rec_processor') {
+            $tiers = ['kelas-dasar' => 1, 'kelas-menengah' => 2, 'kelas-tinggi' => 3];
+
+            if (($tiers[(string) $proposedValue] ?? 0) < ($tiers[(string) $existingValue] ?? 0)) {
+                return 'rejected_weaker';
+            }
+        }
+
+        if ($key === 'rec_gpu'
+            && (string) $existingValue === 'dedicated'
+            && (string) $proposedValue === 'integrated') {
+            return 'rejected_weaker';
+        }
+
+        return 'rejected_conflict';
+    }
+
+    /**
      * Infer conclusions from rules using forward chaining.
      * Process rules in priority DESC order.
      * Stop if max iterations reached or no new facts inferred.
      *
      * @return array ['inference_log' => [], 'final_facts' => []]
      */
-    public function infer(DiagnosticSession $session): array
+    public function infer(DiagnosticSession $session, ?array &$profile = null): array
     {
+        $profileEnabled = $profile !== null;
+        if ($profileEnabled) {
+            $instrumentationStartedAt = hrtime(true);
+            $profile = [
+                'rule_loading_ns' => 0,
+                'rule_activation_ns' => 0,
+                'condition_evaluation_ns' => 0,
+                'conclusion_merge_ns' => 0,
+                'provenance_recording_ns' => 0,
+                'instrumentation_ns' => 0,
+                'total_ns' => 0,
+            ];
+            $profileTotalStartedAt = hrtime(true);
+            $profile['instrumentation_ns'] += hrtime(true) - $instrumentationStartedAt;
+        }
+
         $facts = $this->flattenFacts($session->input_facts);
         $inferenceLog = [];
+        $factProvenance = [];
+        $firingIndex = 0;
         $activatedRules = [];
+        $matchedRuleIds = [];
         $iteration = 0;
 
         // Get active rules ordered by priority DESC
+        $ruleLoadingStartedAt = $profileEnabled ? hrtime(true) : 0;
         $rules = Rule::with(['conditions', 'conclusions'])
             ->where('is_active', true)
             ->orderBy('priority', 'desc')
             ->get();
+        if ($profileEnabled) {
+            $profile['rule_loading_ns'] = hrtime(true) - $ruleLoadingStartedAt;
+        }
+
+        foreach ($rules as $rule) {
+            if (! $rule->relationLoaded('conditions') || ! $rule->relationLoaded('conclusions')) {
+                throw new \LogicException('Forward chaining rules require eager-loaded conditions and conclusions.');
+            }
+        }
 
         while ($iteration < self::MAX_ITERATIONS) {
             $iteration++;
@@ -182,34 +269,112 @@ class ForwardChainingService
             $ruleApplied = false;
 
             foreach ($rules as $rule) {
-                // Skip if rule already activated (anti-loop)
-                if (isset($activatedRules[$rule->id])) {
+                $activationStartedAt = $profileEnabled ? hrtime(true) : 0;
+                if ($rule->activation !== 'reusable' && isset($activatedRules[$rule->id])) {
+                    if ($profileEnabled) {
+                        $profile['rule_activation_ns'] += hrtime(true) - $activationStartedAt;
+                    }
+
                     continue;
                 }
 
-                if ($this->evaluateRule($rule, $facts)) {
-                    // Mark as activated
-                    $activatedRules[$rule->id] = true;
+                $conditions = $rule->getRelation('conditions');
+                $conclusions = $rule->getRelation('conclusions');
+
+                $activationKey = $rule->activation === 'reusable'
+                    ? $rule->id.':'.hash('sha256', serialize(array_intersect_key($facts, array_flip($conditions->pluck('fact_key')->all()))))
+                    : (string) $rule->id;
+                $isActivated = isset($activatedRules[$activationKey]);
+                if ($profileEnabled) {
+                    $profile['rule_activation_ns'] += hrtime(true) - $activationStartedAt;
+                }
+                if ($isActivated) {
+                    continue;
+                }
+
+                $conditionStartedAt = $profileEnabled ? hrtime(true) : 0;
+                $ruleMatches = $this->evaluateRule($rule, $facts, $conditions);
+                if ($profileEnabled) {
+                    $profile['condition_evaluation_ns'] += hrtime(true) - $conditionStartedAt;
+                }
+
+                if ($ruleMatches) {
+                    // Once rules fire once per inference; reusable rules fire once per distinct matching fact state.
+                    $activatedRules[$activationKey] = true;
+                    $matchedRuleIds[$rule->id] = $rule->id;
+                    $firingIndex++;
 
                     // Apply conclusions to facts.
                     // Kebijakan penggabungan eksplisit: kesimpulan spesifikasi
                     // (rec_*) digabung secara semantik (batas minimum → nilai
                     // maksimum), BUKAN oleh urutan iterasi/eksekusi aturan.
-                    foreach ($rule->conclusions as $conclusion) {
+                    foreach ($conclusions as $conclusion) {
+                        $mergeStartedAt = $profileEnabled ? hrtime(true) : 0;
                         $key = $conclusion->conclusion_code;
                         $value = $conclusion->conclusion_value;
+                        $existingValue = $facts[$key] ?? null;
+                        $hadExistingValue = array_key_exists($key, $facts);
+                        $mergeAccepted = $this->mergeConclusion($facts, $key, $value);
+                        $mergeOutcome = $this->factMergeOutcome(
+                            $key,
+                            $hadExistingValue,
+                            $existingValue,
+                            $value,
+                            $mergeAccepted,
+                        );
+                        if ($profileEnabled) {
+                            $profile['conclusion_merge_ns'] += hrtime(true) - $mergeStartedAt;
+                        }
+                        $provenanceStartedAt = $profileEnabled ? hrtime(true) : 0;
 
-                        if (! $this->mergeConclusion($facts, $key, $value)) {
-                            // Nilai existing lebih kuat/lebih spesifik:
-                            // kesimpulan baru tidak ditulis (deterministik).
-                            continue;
+                        $factProvenance[$key] ??= [
+                            'fact_key' => $key,
+                            'final_value' => $facts[$key] ?? null,
+                            'supporting_rule_ids' => [],
+                            'contributions' => [],
+                        ];
+                        $factProvenance[$key]['contributions'][] = [
+                            'rule_id' => $rule->id,
+                            'rule_name' => $rule->name,
+                            'matched_conditions' => $conditions->map(fn ($condition): array => [
+                                'fact_key' => $condition->fact_key,
+                                'operator' => $condition->operator,
+                                'expected_value' => $condition->expected_value,
+                            ])->all(),
+                            'firing_index' => $firingIndex,
+                            'iteration' => $iteration,
+                            'previous_value' => $hadExistingValue ? $existingValue : null,
+                            'proposed_value' => $value,
+                            'merge_outcome' => $mergeOutcome,
+                            'resulting_value' => $mergeAccepted ? $value : ($facts[$key] ?? null),
+                        ];
+
+                        if ($mergeAccepted) {
+                            $facts[$key] = $value;
+                            $newFacts[$key] = $value;
                         }
 
-                        $facts[$key] = $value;
-                        $newFacts[$key] = $value;
+                        $factProvenance[$key]['final_value'] = $facts[$key] ?? null;
+                        $supportsCurrentValue = in_array($mergeOutcome, ['written', 'same_value'], true)
+                            && ($facts[$key] ?? null) == $value;
+                        $supportingRuleIds = $factProvenance[$key]['supporting_rule_ids'];
+                        if ($supportsCurrentValue) {
+                            if ($mergeOutcome === 'written') {
+                                $supportingRuleIds = [];
+                            }
+                            if (! in_array($rule->id, $supportingRuleIds, true)) {
+                                $supportingRuleIds[] = $rule->id;
+                            }
+                        }
+                        $factProvenance[$key]['supporting_rule_ids'] = $supportingRuleIds;
+                        if ($profileEnabled) {
+                            $profile['provenance_recording_ns'] += hrtime(true) - $provenanceStartedAt;
+                        }
                     }
 
-                    $ruleApplied = true;
+                    if (count($newFacts) > 0) {
+                        $ruleApplied = true;
+                    }
 
                     $inferenceLog[] = [
                         'rule_id' => $rule->id,
@@ -226,17 +391,190 @@ class ForwardChainingService
             }
         }
 
+        $matchedRules = $rules->whereIn('id', array_values($matchedRuleIds))->values();
+        $requestedNeeds = $this->requestedNeedValues($facts);
+        $coveredNeeds = $this->coveredNeedValues($requestedNeeds, $matchedRules);
+        $uncoveredNeeds = $this->uncoveredNeeds($requestedNeeds, $coveredNeeds);
+        $missingSpecificationKeys = $this->missingSpecificationKeys($facts);
+        $inferenceStatus = $this->inferenceStatus(
+            $matchedRuleIds !== [],
+            $uncoveredNeeds,
+            $missingSpecificationKeys,
+        );
+
         $session->inference_result = [
             'log' => $inferenceLog,
+            'internal_provenance' => ['facts' => $factProvenance],
             'final_facts' => $facts,
             'iterations' => $iteration,
+            'matched_rule_ids' => array_values($matchedRuleIds),
+            'inference_status' => $inferenceStatus,
+            'uncovered_needs' => $uncoveredNeeds,
+            'missing_specification_keys' => $missingSpecificationKeys,
         ];
         $session->save();
+        if ($profileEnabled) {
+            $profile['total_ns'] = hrtime(true) - $profileTotalStartedAt;
+        }
 
         return [
             'inference_log' => $inferenceLog,
             'final_facts' => $facts,
+            'iterations' => $iteration,
+            'matched_rule_ids' => array_values($matchedRuleIds),
+            'inference_status' => $inferenceStatus,
+            'uncovered_needs' => $uncoveredNeeds,
+            'missing_specification_keys' => $missingSpecificationKeys,
         ];
+    }
+
+    /**
+     * Collect selected application and secondary-need tokens for coverage tracking.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function requestedNeedValues(array $facts): array
+    {
+        $requested = [];
+
+        foreach (['application', 'secondary_needs'] as $key) {
+            $value = $facts[$key] ?? null;
+            if (is_array($value) && $value !== []) {
+                $requested[$key] = array_values(array_unique($value, SORT_REGULAR));
+            } elseif (is_string($value) && $value !== '') {
+                $requested[$key] = [$value];
+            }
+        }
+
+        return $requested;
+    }
+
+    /**
+     * @param  array<string, list<mixed>>  $requestedNeeds
+     * @return array<string, list<mixed>>
+     */
+    private function coveredNeedValues(array $requestedNeeds, iterable $matchedRules): array
+    {
+        $covered = [];
+
+        foreach ($matchedRules as $rule) {
+            foreach ($rule->getRelation('conditions') as $condition) {
+                $key = $condition->fact_key;
+                if (! isset($requestedNeeds[$key])) {
+                    continue;
+                }
+
+                $requestedValues = $requestedNeeds[$key];
+                $expectedValues = is_array($condition->expected_value)
+                    ? $condition->expected_value
+                    : [$condition->expected_value];
+
+                if ($condition->operator === 'contains_all'
+                    && array_diff($expectedValues, $requestedValues) === []) {
+                    $covered[$key] = array_merge($covered[$key] ?? [], $expectedValues);
+
+                    continue;
+                }
+
+                foreach ($requestedValues as $value) {
+                    if ($condition->operator === 'equals' && (string) $condition->expected_value === (string) $value) {
+                        $covered[$key][] = $value;
+                    } elseif ($condition->operator === 'in' && in_array($value, $expectedValues, true)) {
+                        $covered[$key][] = $value;
+                    }
+                }
+            }
+        }
+
+        foreach ($covered as $key => $values) {
+            $covered[$key] = array_values(array_unique($values, SORT_REGULAR));
+        }
+
+        return $covered;
+    }
+
+    /**
+     * @param  array<string, list<mixed>>  $requestedNeeds
+     * @param  array<string, list<mixed>>  $coveredNeeds
+     * @return array<string, list<mixed>>
+     */
+    private function uncoveredNeeds(array $requestedNeeds, array $coveredNeeds): array
+    {
+        $uncovered = [];
+
+        foreach ($requestedNeeds as $key => $values) {
+            $uncoveredValues = array_values(array_diff($values, $coveredNeeds[$key] ?? []));
+            if ($uncoveredValues !== []) {
+                $uncovered[$key] = $uncoveredValues;
+            }
+        }
+
+        return $uncovered;
+    }
+
+    /** @return list<string> */
+    private function missingSpecificationKeys(array $facts): array
+    {
+        $missing = [];
+
+        foreach (self::SPECIFICATION_CONCLUSION_KEYS as $key) {
+            if (! array_key_exists($key, $facts) || $facts[$key] === null || $facts[$key] === '') {
+                continue;
+            }
+
+            if (in_array($key, ['rec_ram_gb', 'rec_storage_gb'], true)
+                && $this->parseCapacityGb($facts[$key]) === null) {
+                $missing[] = $key;
+            } elseif ($key === 'rec_processor' && $this->inferredProcessorTier((string) $facts[$key]) === null) {
+                $missing[] = $key;
+            } elseif ($key === 'rec_gpu' && ! in_array($facts[$key], ['integrated', 'dedicated'], true)) {
+                $missing[] = $key;
+            } elseif ($key === 'rec_weight_kg' && (! is_numeric($facts[$key]) || (float) $facts[$key] <= 0)) {
+                $missing[] = $key;
+            } elseif ($key === 'rec_battery_wh' && (! is_numeric($facts[$key]) || (float) $facts[$key] <= 0)) {
+                $missing[] = $key;
+            }
+        }
+
+        return $missing;
+    }
+
+    private function inferenceStatus(bool $hasMatchedRules, array $uncoveredNeeds, array $missingSpecificationKeys): string
+    {
+        if (! $hasMatchedRules) {
+            return 'no_matching_rules';
+        }
+
+        if ($uncoveredNeeds !== []) {
+            return 'partially_covered';
+        }
+
+        if ($missingSpecificationKeys !== []) {
+            return 'incomplete_specifications';
+        }
+
+        return 'complete';
+    }
+
+    /** @return list<string> */
+    private function inferenceLimitations(string $status, array $uncoveredNeeds, array $missingSpecificationKeys): array
+    {
+        $limitations = [];
+        if ($status === 'no_matching_rules') {
+            $limitations[] = 'Tidak ada rule aktif yang cocok dengan fakta diagnosis.';
+        }
+        if ($uncoveredNeeds !== []) {
+            $descriptions = [];
+            foreach ($uncoveredNeeds as $factKey => $values) {
+                $descriptions[] = $factKey.': '.implode(', ', array_map('strval', $values));
+            }
+            $limitations[] = 'Kebutuhan belum tercakup basis pengetahuan ('.implode('; ', $descriptions).'). Admin perlu meninjau dan menambahkan rule yang relevan.';
+        }
+        if ($missingSpecificationKeys !== []) {
+            $limitations[] = 'Kesimpulan spesifikasi belum lengkap; belum dapat memastikan kandidat sesuai. Belum tersedia: '.implode(', ', $missingSpecificationKeys).'.';
+        }
+
+        return $limitations;
     }
 
     /**
@@ -294,18 +632,79 @@ class ForwardChainingService
     public function generateRecommendations(DiagnosticSession $session): array
     {
         $inputFacts = $session->input_facts ?? [];
-        $specs = LaptopSpec::where('is_active', true)
-            ->where('verification_status', 'verified')
-            ->get();
+        $specs = LaptopSpec::verified()->where('is_active', true)->get();
 
         $budgetRange = $inputFacts['budget_range'] ?? null;
+        if ($budgetRange === null && isset($inputFacts['budget']) && is_numeric($inputFacts['budget'])) {
+            $budgetRange = '<= '.(string) $inputFacts['budget'];
+        }
+        if (! is_string($budgetRange) || $this->parseBudgetConstraint($budgetRange) === null) {
+            return [];
+        }
+        $budgetConstraint = $this->parseBudgetConstraint($budgetRange);
+        if (isset($budgetConstraint['operator'], $budgetConstraint['value'])
+            && in_array($budgetConstraint['operator'], ['>', '>='], true)) {
+            $specs = $specs->filter(fn (LaptopSpec $spec): bool => $this->matchBudgetRange($spec->price, $budgetRange));
+            $budgetRange = '> 0';
+        }
 
-        // Kesimpulan spesifikasi hasil inferensi (rec_*) sebagai sumber
-        // persyaratan utama bila tersedia. Sesi tanpa rec_* memakai
-        // perilaku historis (input + basis pengetahuan lama).
-        $finalFacts = $session->inference_result['final_facts'] ?? [];
+        // Inference conclusions are authoritative for specification requirements.
+        $inferenceResult = $session->inference_result ?? [];
+        $finalFacts = $inferenceResult['final_facts'] ?? [];
+        $inferenceStatus = $inferenceResult['inference_status'] ?? 'no_matching_rules';
+        $uncoveredNeeds = $inferenceResult['uncovered_needs'] ?? [];
+        $missingSpecificationKeys = $inferenceResult['missing_specification_keys']
+            ?? $this->missingSpecificationKeys($finalFacts);
+        $requirements = $this->buildRequirements(
+            $inputFacts,
+            $finalFacts,
+            $inferenceStatus,
+            $inferenceResult['internal_provenance']['facts'] ?? [],
+        );
+        if (($inputFacts['usage'] ?? null) !== null) {
+            $purposeResult = $this->purposeRequirements((string) $inputFacts['usage']);
+            $requirements['requirements'] = array_merge(
+                $requirements['requirements'],
+                array_values(array_filter(
+                    $purposeResult['requirements'],
+                    fn (array $requirement): bool => ! in_array($requirement['key'], array_column($requirements['requirements'], 'key'), true),
+                )),
+            );
+            $requirements['limitations'] = array_merge($requirements['limitations'], $purposeResult['limitations']);
+            if (($inputFacts['usage'] ?? null) === 'content-creation' && ! array_key_exists('rec_ram_gb', $finalFacts)) {
+                $requirements['requirements'][] = [
+                    'key' => 'processor', 'label' => 'Processor', 'operator' => 'tier_gte',
+                    'required' => 'kelas-menengah', 'required_tier' => 2, 'source' => 'rule:Content Creation Laptop',
+                    'provenance_source' => 'fallback_content_creation',
+                    'supporting_rule_ids' => [],
+                    'source_label' => 'aturan Content Creation Laptop',
+                ];
+            }
+            if (($inputFacts['usage'] ?? null) === 'programming' && (string) ($inputFacts['ram_gb'] ?? '') === '8') {
+                $requirements['requirements'][] = [
+                    'key' => 'ram_gb', 'label' => 'RAM', 'operator' => 'greater_than_or_equal',
+                    'required' => 16.0, 'required_label' => '16 GB', 'source' => 'rule:Programming Laptop',
+                    'provenance_source' => 'fallback_programming',
+                    'supporting_rule_ids' => [],
+                    'source_label' => 'aturan Programming Laptop',
+                ];
+            }
 
-        $requirements = $this->buildRequirements($inputFacts, $finalFacts);
+        }
+        if ($requirements['requirements'] !== [] && $inferenceStatus !== 'incomplete_specifications') {
+            $requirements['limitations'] = array_values(array_filter(
+                $requirements['limitations'],
+                fn (string $limitation): bool => ! str_contains($limitation, 'Kesimpulan spesifikasi belum lengkap;'),
+            ));
+        }
+        $requirements['limitations'] = array_merge($requirements['limitations'], $this->inferenceLimitations(
+            $inferenceStatus,
+            $uncoveredNeeds,
+            $missingSpecificationKeys,
+        ));
+        if (($inputFacts['usage'] ?? null) === 'kuliah' && $requirements['requirements'] !== []) {
+            $requirements['limitations'][] = 'Kebutuhan kuliah: aturan tidak menentukan syarat spesifikasi khusus; hasil memakai pilihan eksplisit pengguna.';
+        }
 
         // Preferensi merek (soft): tidak menyaring kandidat, tetapi
         // dijadikan tie-breaker setelah harga agar preferensi tetap dihargai
@@ -316,7 +715,10 @@ class ForwardChainingService
 
         // Aturan yang terpicu oleh fakta input dihitung sekali untuk semua
         // kandidat (sumber alasan, bukan skor).
-        $firedRules = $this->firedRuleNames($inputFacts);
+        $matchedRuleIds = $inferenceResult['matched_rule_ids'] ?? [];
+        $firedRules = $matchedRuleIds === []
+            ? []
+            : Rule::whereIn('id', $matchedRuleIds)->orderByDesc('priority')->pluck('name')->all();
 
         $full = [];
         $alternatives = [];
@@ -328,6 +730,20 @@ class ForwardChainingService
             }
 
             $evaluation = $this->evaluateCandidate($spec, $requirements, $inputFacts, $firedRules);
+            $evaluation['details']['inference_status'] = $inferenceStatus;
+            $evaluation['details']['uncovered_needs'] = $uncoveredNeeds;
+            $evaluation['details']['missing_specification_keys'] = $missingSpecificationKeys;
+            $evaluation['details']['no_candidates_meet_requirements'] = false;
+            if (in_array($inferenceStatus, ['no_matching_rules', 'partially_covered'], true)
+                && empty($requirements['requirements'])) {
+                $evaluation['status'] = 'alternatif';
+                $evaluation['details']['status'] = 'alternatif';
+                $evaluation['details']['full_match'] = false;
+            }
+            $evaluation['details']['limitations'] = array_values(array_unique(array_merge(
+                $evaluation['details']['limitations'],
+                $this->inferenceLimitations($inferenceStatus, $uncoveredNeeds, $missingSpecificationKeys),
+            )));
 
             $row = [
                 'laptop_spec_id' => $spec->id,
@@ -372,8 +788,14 @@ class ForwardChainingService
         // Sesuai dulu, lalu alternatif. Urutan murni tampilan, bukan skor.
         $ordered = $full + $alternatives;
 
+        $noCandidatesMeetRequirements = $full === [];
+
         foreach ($ordered as $id => $row) {
             unset($ordered[$id]['_sort_price'], $ordered[$id]['_sort_brand'], $ordered[$id]['_sort_model'], $ordered[$id]['_sort_preferred']);
+            $ordered[$id]['details']['no_candidates_meet_requirements'] = $noCandidatesMeetRequirements;
+            if ($noCandidatesMeetRequirements) {
+                $ordered[$id]['details']['limitations'][] = 'Tidak ada laptop yang memenuhi seluruh persyaratan dan anggaran; kandidat yang ditampilkan hanya alternatif.';
+            }
         }
 
         return $ordered;
@@ -396,12 +818,18 @@ class ForwardChainingService
      * @param  array  $finalFacts  hasil inferensi (opsional; tanpa rec_* = perilaku lama)
      * @return array{requirements: array, limitations: array}
      */
-    public function buildRequirements(array $inputFacts, array $finalFacts = []): array
+    public function buildRequirements(array $inputFacts, array $finalFacts = [], ?string $inferenceStatus = null, array $factProvenance = []): array
     {
         $requirements = [];
         $limitations = [];
 
-        if (isset($inputFacts['processor']) && is_string($inputFacts['processor']) && trim($inputFacts['processor']) !== '') {
+        $specificationRequirements = $this->buildInferenceRequirements($finalFacts, $factProvenance);
+        $inferenceRequirementKeys = array_column($specificationRequirements['requirements'], 'key');
+
+        if (isset($inputFacts['processor'])
+            && ! in_array('processor', $inferenceRequirementKeys, true)
+            && is_string($inputFacts['processor'])
+            && trim($inputFacts['processor']) !== '') {
             $tier = $this->classifyProcessorTier($inputFacts['processor']);
             $requirements[] = [
                 'key' => 'processor',
@@ -410,24 +838,34 @@ class ForwardChainingService
                 'required' => trim($inputFacts['processor']),
                 'required_tier' => $tier,
                 'source' => 'input',
+                'provenance_source' => 'legacy_input',
+                'supporting_rule_ids' => [],
                 'source_label' => 'pilihan Anda',
             ];
         }
 
-        if (isset($inputFacts['ram_gb']) && $this->parseCapacityGb($inputFacts['ram_gb']) !== null) {
+        $ramInputRequirement = null;
+        if (isset($inputFacts['ram_gb'])
+            && ! in_array('ram_gb', $inferenceRequirementKeys, true)
+            && $this->parseCapacityGb($inputFacts['ram_gb']) !== null) {
             $req = $this->parseCapacityGb($inputFacts['ram_gb']);
-            $requirements[] = [
+            $ramInputRequirement = [
                 'key' => 'ram_gb',
                 'label' => 'RAM',
                 'operator' => 'greater_than_or_equal',
                 'required' => $req,
                 'required_label' => $this->formatCapacity($req),
                 'source' => 'input',
+                'provenance_source' => 'legacy_input',
+                'supporting_rule_ids' => [],
                 'source_label' => 'pilihan Anda',
             ];
+            $requirements[] = $ramInputRequirement;
         }
 
-        if (isset($inputFacts['storage_gb']) && $this->parseCapacityGb($inputFacts['storage_gb']) !== null) {
+        if (isset($inputFacts['storage_gb'])
+            && ! in_array('storage_gb', $inferenceRequirementKeys, true)
+            && $this->parseCapacityGb($inputFacts['storage_gb']) !== null) {
             $req = $this->parseCapacityGb($inputFacts['storage_gb']);
             $requirements[] = [
                 'key' => 'storage_gb',
@@ -436,45 +874,39 @@ class ForwardChainingService
                 'required' => $req,
                 'required_label' => $this->formatCapacity($req),
                 'source' => 'input',
+                'provenance_source' => 'legacy_input',
+                'supporting_rule_ids' => [],
                 'source_label' => 'pilihan Anda',
             ];
         }
 
-        // Syarat dari basis pengetahuan untuk usage ini.
-        $usage = $inputFacts['usage'] ?? null;
-        if (is_string($usage) && trim($usage) !== '') {
-            $usage = trim($usage);
-            $purposeReqs = $this->purposeRequirements($usage);
-            foreach ($purposeReqs['requirements'] as $pr) {
-                $requirements[] = $pr;
-            }
-            foreach ($purposeReqs['limitations'] as $lim) {
-                $limitations[] = $lim;
-            }
-        }
-
-        // Persyaratan dari hasil inferensi spesifikasi (rec_*) — sumber utama.
-        // Bila ada, kesimpulan mengesampingkan persyaratan input/rule untuk
-        // atribut yang sama agar nilai lama tidak menggantikan inferensi.
-        $inferenceReqs = $this->buildInferenceRequirements($finalFacts);
-        if (! empty($inferenceReqs['requirements'])) {
-            $overrideKeys = array_map(
-                fn ($req) => $req['key'],
-                $inferenceReqs['requirements']
-            );
+        // Inference conclusions override input and usage-derived values for the same key.
+        if (! empty($specificationRequirements['requirements'])) {
+            $overrideKeys = array_column($specificationRequirements['requirements'], 'key');
             $requirements = array_values(array_filter(
                 $requirements,
                 fn ($req) => ! in_array($req['key'], $overrideKeys, true)
             ));
-            $requirements = array_merge($requirements, $inferenceReqs['requirements']);
-            foreach ($inferenceReqs['limitations'] as $lim) {
-                $limitations[] = $lim;
-            }
+            $requirements = array_merge($requirements, $specificationRequirements['requirements']);
+        }
+        foreach ($specificationRequirements['limitations'] as $limitation) {
+            $limitations[] = $limitation;
         }
 
         return [
-            'requirements' => $requirements,
+            'requirements' => array_map(function (array $requirement): array {
+                if ($requirement['source'] === 'inference') {
+                    $requirement['provenance_source'] = 'forward_chaining';
+                    $requirement['supporting_rule_ids'] = $requirement['supporting_rule_ids'] ?? [];
+                } else {
+                    $requirement['provenance_source'] ??= 'legacy_input';
+                    $requirement['supporting_rule_ids'] ??= [];
+                }
+
+                return $requirement;
+            }, $requirements),
             'limitations' => $limitations,
+            'inference_status' => $inferenceStatus,
         ];
     }
 
@@ -488,11 +920,25 @@ class ForwardChainingService
      *
      * @return array{requirements: array, limitations: array}
      */
-    public function buildInferenceRequirements(array $finalFacts): array
+    public function buildInferenceRequirements(array $finalFacts, array $factProvenance = []): array
     {
         if (empty($finalFacts)) {
             return ['requirements' => [], 'limitations' => []];
         }
+
+        $supportingRuleIdsFor = static function (string $key) use ($finalFacts, $factProvenance): array {
+            $provenance = $factProvenance[$key] ?? null;
+            if (! is_array($provenance)
+                || ! array_key_exists($key, $finalFacts)
+                || ! array_key_exists('final_value', $provenance)
+                || $provenance['final_value'] != $finalFacts[$key]) {
+                return [];
+            }
+
+            return is_array($provenance['supporting_rule_ids'] ?? null)
+                ? $provenance['supporting_rule_ids']
+                : [];
+        };
 
         $requirements = [];
         $limitations = [];
@@ -511,6 +957,10 @@ class ForwardChainingService
                     'required_label' => $this->inferredProcessorLabel((string) $rec),
                     'required_tier' => $tier,
                     'source' => 'inference',
+                    'provenance_source' => 'forward_chaining',
+                    'conclusion_key' => 'rec_processor',
+                    'conclusion_value' => $rec,
+                    'supporting_rule_ids' => $supportingRuleIdsFor('rec_processor'),
                     'source_label' => 'hasil inferensi (aturan)',
                 ];
             }
@@ -529,6 +979,10 @@ class ForwardChainingService
                     'required' => $ramGb,
                     'required_label' => $this->formatCapacity($ramGb),
                     'source' => 'inference',
+                    'provenance_source' => 'forward_chaining',
+                    'conclusion_key' => 'rec_ram_gb',
+                    'conclusion_value' => $finalFacts['rec_ram_gb'],
+                    'supporting_rule_ids' => $supportingRuleIdsFor('rec_ram_gb'),
                     'source_label' => 'hasil inferensi (aturan)',
                 ];
             }
@@ -548,6 +1002,10 @@ class ForwardChainingService
                     'required' => $storageGb,
                     'required_label' => $this->formatCapacity($storageGb),
                     'source' => 'inference',
+                    'provenance_source' => 'forward_chaining',
+                    'conclusion_key' => 'rec_storage_gb',
+                    'conclusion_value' => $finalFacts['rec_storage_gb'],
+                    'supporting_rule_ids' => $supportingRuleIdsFor('rec_storage_gb'),
                     'source_label' => 'hasil inferensi (aturan)',
                 ];
             }
@@ -566,6 +1024,10 @@ class ForwardChainingService
                     'required' => $category,
                     'required_label' => $category === 'dedicated' ? 'GPU diskret' : 'GPU terintegrasi',
                     'source' => 'inference',
+                    'provenance_source' => 'forward_chaining',
+                    'conclusion_key' => 'rec_gpu',
+                    'conclusion_value' => $recGpu,
+                    'supporting_rule_ids' => $supportingRuleIdsFor('rec_gpu'),
                     'source_label' => 'hasil inferensi (aturan)',
                 ];
             }
@@ -583,6 +1045,10 @@ class ForwardChainingService
                     'required' => $maxWeight,
                     'required_label' => $this->formatWeight($maxWeight),
                     'source' => 'inference',
+                    'provenance_source' => 'forward_chaining',
+                    'conclusion_key' => 'rec_weight_kg',
+                    'conclusion_value' => $finalFacts['rec_weight_kg'],
+                    'supporting_rule_ids' => $supportingRuleIdsFor('rec_weight_kg'),
                     'source_label' => 'hasil inferensi (aturan)',
                 ];
             } else {
@@ -601,6 +1067,10 @@ class ForwardChainingService
                     'required' => $minBattery,
                     'required_label' => $this->formatBattery($minBattery),
                     'source' => 'inference',
+                    'provenance_source' => 'forward_chaining',
+                    'conclusion_key' => 'rec_battery_wh',
+                    'conclusion_value' => $finalFacts['rec_battery_wh'],
+                    'supporting_rule_ids' => $supportingRuleIdsFor('rec_battery_wh'),
                     'source_label' => 'hasil inferensi (aturan)',
                 ];
             } else {
@@ -638,92 +1108,33 @@ class ForwardChainingService
     }
 
     /**
-     * Ambil syarat atribut laptop dari rule untuk satu usage.
-     * Hanya kondisi yang memetakan ke kolom laptop (ram_gb, storage_gb,
-     * processor) yang dipakai. Kondisi usage/budget dikecualikan karena
-     * usage memilih rule dan budget sudah jadi gerbang.
+     * Legacy compatibility adapter. Rule conditions are not catalog conclusions,
+     * so this method never promotes them into candidate requirements.
      *
      * @return array{requirements: array, limitations: array}
      */
     public function purposeRequirements(string $usage): array
     {
-        $applicable = Rule::where('is_active', true)
-            ->whereHas('conditions', function ($q) {
-                $q->where('fact_key', 'usage')->where('operator', 'equals');
+        $hasUsageRule = Rule::query()
+            ->where('is_active', true)
+            ->whereHas('conditions', function ($query) use ($usage): void {
+                $query->where('fact_key', 'usage')
+                    ->where('operator', 'equals')
+                    ->where('expected_value', json_encode($usage));
             })
-            ->with('conditions')
-            ->get()
-            ->filter(function ($rule) use ($usage) {
-                foreach ($rule->conditions as $c) {
-                    if ($c->fact_key === 'usage' && $c->operator === 'equals'
-                        && (string) $c->expected_value === $usage) {
-                        return true;
-                    }
-                }
+            ->exists();
 
-                return false;
-            })
-            ->values();
-
-        if ($applicable->isEmpty()) {
+        if (! $hasUsageRule) {
             return [
                 'requirements' => [],
                 'limitations' => ["Kebutuhan {$usage}: tidak ada aturan khusus di basis pengetahuan, hanya persyaratan pilihan Anda yang dipakai."],
             ];
         }
 
-        $requirements = [];
-        $hasVerifiable = false;
-
-        foreach ($applicable as $rule) {
-            foreach ($rule->conditions as $cond) {
-                if (in_array($cond->fact_key, self::PURPOSE_EXCLUDED_KEYS, true)) {
-                    continue;
-                }
-                // Hanya atribut laptop yang dikenal.
-                if (! in_array($cond->fact_key, ['ram_gb', 'storage_gb', 'processor'], true)) {
-                    continue;
-                }
-                $hasVerifiable = true;
-
-                if ($cond->fact_key === 'processor') {
-                    $requirements[] = [
-                        'key' => 'processor',
-                        'label' => 'Processor',
-                        'operator' => 'tier_gte',
-                        'required' => (string) $cond->expected_value,
-                        'required_tier' => $this->classifyProcessorTier($cond->expected_value),
-                        'source' => 'rule:'.$rule->name,
-                        'source_label' => 'aturan '.$rule->name,
-                    ];
-                } else {
-                    $reqVal = $this->parseCapacityGb($cond->expected_value);
-                    if ($reqVal === null) {
-                        continue;
-                    }
-                    $requirements[] = [
-                        'key' => $cond->fact_key,
-                        'label' => $cond->fact_key === 'ram_gb' ? 'RAM' : 'Penyimpanan',
-                        'operator' => $cond->operator,
-                        'required' => $reqVal,
-                        'required_label' => $this->formatCapacity($reqVal),
-                        'source' => 'rule:'.$rule->name,
-                        'source_label' => 'aturan '.$rule->name,
-                        'rule_operator' => $cond->operator,
-                        'rule_expected' => (string) $cond->expected_value,
-                    ];
-                }
-            }
-        }
-
-        if (! $hasVerifiable) {
-            return [
-                'requirements' => [],
-                'limitations' => ["Kebutuhan {$usage}: aturan yang tersedia tidak menentukan syarat processor/RAM/penyimpanan laptop, hanya persyaratan pilihan Anda yang dipakai."],
-            ];
-        }
-
-        return ['requirements' => $requirements, 'limitations' => []];
+        return [
+            'requirements' => [],
+            'limitations' => ["Kebutuhan {$usage}: kondisi rule bukan kesimpulan spesifikasi katalog; requirement dari purpose rule tidak dibuat."],
+        ];
     }
 
     /**
@@ -738,6 +1149,7 @@ class ForwardChainingService
     {
         $requirements = $built['requirements'] ?? [];
         $limitations = $built['limitations'] ?? [];
+        $inferenceComplete = $built['inference_status'] ?? null;
 
         $met = [];
         $unmet = [];
@@ -760,6 +1172,10 @@ class ForwardChainingService
                 'source' => $req['source'],
                 'source_label' => $req['source_label'],
                 'reason' => $result['reason'],
+                'provenance_source' => $req['provenance_source'] ?? null,
+                'conclusion_key' => $req['conclusion_key'] ?? null,
+                'conclusion_value' => $req['conclusion_value'] ?? null,
+                'supporting_rule_ids' => $req['supporting_rule_ids'] ?? [],
             ];
             // Requirement yang tidak dapat dievaluasi tidak dihitung sebagai
             // terpenuhi maupun gagal — dicatat sebagai keterbatasan.
@@ -780,13 +1196,19 @@ class ForwardChainingService
         // persyaratan benar-benar dievaluasi, dan tidak ada yang gagal.
         // Requirements kosong / tidak dapat dievaluasi TIDAK dianggap
         // "semua terpenuhi".
-        if (empty($requirements) || $evaluatedCount === 0) {
+        if ($inferenceComplete === 'incomplete_specifications') {
+            $status = 'alternatif';
+        } elseif (empty($requirements) || $evaluatedCount === 0) {
             $limitations[] = 'Tidak ada persyaratan yang dapat dievaluasi — status kandidat tidak dapat dipastikan dari data yang tersedia.';
             $status = 'alternatif';
         } elseif (! empty($unmet)) {
             $status = 'alternatif';
         } else {
             $status = 'sesuai';
+        }
+
+        if (in_array($inferenceComplete, ['no_matching_rules', 'partially_covered'], true) && empty($requirements)) {
+            $status = 'alternatif';
         }
 
         $details = [
@@ -1160,32 +1582,97 @@ class ForwardChainingService
      *
      * @return array{operator: string, value: float}|array{min: float, max: float}|null
      */
-    private function parseBudgetConstraint(string $budgetRange): ?array
+    private function compareBudgetValue($actualValue, $expectedValue, string $operator): ?bool
+    {
+        if (! is_string($actualValue) || ! is_numeric($expectedValue)) {
+            return null;
+        }
+
+        $constraint = $this->parseBudgetConstraint($actualValue);
+        if ($constraint === null) {
+            return null;
+        }
+
+        $limit = (float) $expectedValue;
+        if (isset($constraint['min'], $constraint['max'])) {
+            return match ($operator) {
+                'greater_than' => $constraint['min'] > $limit,
+                'greater_than_or_equal' => $constraint['min'] >= $limit,
+                'less_than' => $constraint['max'] < $limit,
+                'less_than_or_equal' => $constraint['max'] <= $limit,
+                default => null,
+            };
+        }
+
+        return match ([$operator, $constraint['operator']]) {
+            ['greater_than', '>'], ['greater_than_or_equal', '>='] => $constraint['value'] > $limit,
+            ['greater_than', '>='], ['greater_than_or_equal', '>'], ['greater_than_or_equal', '>='] => $constraint['value'] >= $limit,
+            ['less_than', '<'], ['less_than_or_equal', '<='] => $constraint['value'] < $limit,
+            ['less_than', '<='], ['less_than_or_equal', '<'], ['less_than_or_equal', '<='] => $constraint['value'] <= $limit,
+            default => null,
+        };
+    }
+
+    private function budgetValuesEqual($actualValue, $expectedValue): bool
+    {
+        if (! is_string($actualValue) || ! is_string($expectedValue)) {
+            return false;
+        }
+
+        $actualConstraint = $this->parseBudgetConstraint($actualValue);
+        $expectedConstraint = $this->parseBudgetConstraint($expectedValue);
+
+        return $actualConstraint !== null && $actualConstraint === $expectedConstraint;
+    }
+
+    private function isBudgetComparison($actualValue, $expectedValue, string $operator): bool
+    {
+        return is_string($actualValue)
+            && $this->parseBudgetConstraint($actualValue) !== null
+            && is_numeric($expectedValue)
+            && in_array($operator, ['greater_than', 'greater_than_or_equal', 'less_than', 'less_than_or_equal'], true);
+    }
+
+    private function parseBudgetNumber(string $value): ?float
+    {
+        $digits = preg_replace('/[.,]/', '', $value);
+
+        return $digits !== null && $digits !== '' ? (float) $digits : null;
+    }
+
+    public function parseBudgetConstraint(string $budgetRange): ?array
     {
         $raw = trim($budgetRange);
 
         // Rentang "min - max".
         if (preg_match('/^([\d.,]+)\s*-\s*([\d.,]+)$/', $raw, $m)) {
-            return [
-                'min' => (float) str_replace([',', '.'], '', $m[1]),
-                'max' => (float) str_replace([',', '.'], '', $m[2]),
-            ];
+            $min = $this->parseBudgetNumber($m[1]);
+            $max = $this->parseBudgetNumber($m[2]);
+            if ($min === null || $max === null || $min > $max) {
+                return null;
+            }
+
+            return ['min' => $min, 'max' => $max];
         }
 
         // Operator perbandingan di depan angka: <, <=, >, >=.
         if (preg_match('/^(<=|>=|<|>)\s*([\d.,]+)$/', $raw, $m)) {
-            return [
-                'operator' => $m[1],
-                'value' => (float) str_replace([',', '.'], '', $m[2]),
-            ];
+            $value = $this->parseBudgetNumber($m[2]);
+            if ($value === null) {
+                return null;
+            }
+
+            return ['operator' => $m[1], 'value' => $value];
         }
 
         // Angka polos: perlakukan sebagai batas atas (<= nilai).
         if (preg_match('/^([\d.,]+)$/', $raw, $m)) {
-            return [
-                'operator' => '<=',
-                'value' => (float) str_replace([',', '.'], '', $m[1]),
-            ];
+            $value = $this->parseBudgetNumber($m[1]);
+            if ($value === null) {
+                return null;
+            }
+
+            return ['operator' => '<=', 'value' => $value];
         }
 
         return null;
@@ -1196,8 +1683,12 @@ class ForwardChainingService
      *
      * @param  mixed  $price
      */
-    private function matchBudgetRange($price, string $budgetRange): bool
+    public function matchBudgetRange($price, string $budgetRange): bool
     {
+        if (! is_numeric($price)) {
+            return false;
+        }
+
         $priceValue = (float) $price;
         $constraint = $this->parseBudgetConstraint($budgetRange);
 

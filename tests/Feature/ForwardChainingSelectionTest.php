@@ -4,8 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\DiagnosticSession;
 use App\Models\LaptopSpec;
+use App\Models\Rule;
+use App\Models\RuleConclusion;
+use App\Models\RuleCondition;
 use App\Models\User;
 use App\Services\ForwardChainingService;
+use Database\Seeders\LaptopDataSeeder;
+use Database\Seeders\RuleDataSeeder;
+use Database\Seeders\SpecificationRuleSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -27,9 +34,9 @@ class ForwardChainingSelectionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\LaptopDataSeeder::class);
-        $this->seed(\Database\Seeders\RuleDataSeeder::class);
-        $this->seed(\Database\Seeders\SpecificationRuleSeeder::class);
+        $this->seed(LaptopDataSeeder::class);
+        $this->seed(RuleDataSeeder::class);
+        $this->seed(SpecificationRuleSeeder::class);
         $this->service = $this->app->make(ForwardChainingService::class);
     }
 
@@ -143,6 +150,72 @@ class ForwardChainingSelectionTest extends TestCase
         }
     }
 
+    private function makeRule(string $name, array $conditions, array $conclusions): Rule
+    {
+        $rule = Rule::create([
+            'name' => $name,
+            'priority' => 1000,
+            'is_active' => true,
+            'activation' => 'once',
+        ]);
+
+        foreach ($conditions as [$factKey, $operator, $expectedValue]) {
+            RuleCondition::create([
+                'rule_id' => $rule->id,
+                'fact_key' => $factKey,
+                'operator' => $operator,
+                'expected_value' => $expectedValue,
+            ]);
+        }
+
+        foreach ($conclusions as [$conclusionCode, $value]) {
+            RuleConclusion::create([
+                'rule_id' => $rule->id,
+                'conclusion_code' => $conclusionCode,
+                'conclusion_value' => $value,
+            ]);
+        }
+
+        return $rule;
+    }
+
+    public function test_purpose_requirements_do_not_promote_conditions_from_rules_that_did_not_fire(): void
+    {
+        $triggeredRule = $this->makeRule('Matching usage and intensity', [
+            ['usage', 'equals', 'programming'],
+            ['usage_intensity', 'equals', 'ringan'],
+        ], [['rec_storage_gb', 512]]);
+        $wrongApplicationRule = $this->makeRule('Wrong application', [
+            ['usage', 'equals', 'programming'],
+            ['application', 'contains_all', ['android-studio']],
+            ['ram_gb', 'greater_than_or_equal', 16],
+        ], [['unrelated_conclusion', 'yes']]);
+        $wrongIntensityRule = $this->makeRule('Wrong intensity', [
+            ['usage', 'equals', 'programming'],
+            ['usage_intensity', 'equals', 'berat'],
+            ['processor', 'equals', 'Intel Core i7'],
+        ], [['other_conclusion', 'yes']]);
+
+        $session = $this->makeSession([
+            'usage' => 'programming',
+            'application' => ['vscode'],
+            'usage_intensity' => 'ringan',
+            'budget_range' => '> 15000000',
+        ]);
+        $inference = $this->service->infer($session);
+        $recommendations = $this->service->generateRecommendations($session);
+
+        $this->assertContains($triggeredRule->id, $inference['matched_rule_ids']);
+        $this->assertNotContains($wrongApplicationRule->id, $inference['matched_rule_ids']);
+        $this->assertNotContains($wrongIntensityRule->id, $inference['matched_rule_ids']);
+
+        foreach ($recommendations as $recommendation) {
+            $sources = array_column($recommendation['details']['requirements'], 'source');
+            $this->assertNotContains('rule:Wrong application', $sources);
+            $this->assertNotContains('rule:Wrong intensity', $sources);
+        }
+    }
+
     public function test_budget_gate_accepts_operator_and_plain_number_variants(): void
     {
         $plain = $this->makeSession(['usage' => 'kuliah', 'budget_range' => '10000000']);
@@ -235,6 +308,7 @@ class ForwardChainingSelectionTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('DiagnosticSession/Show')
             ->where('recommendations.0.match_score', '80.00')
+            ->has('forwardChainingExplanations', 0)
             ->where('hasFullMatch', true)
             ->where('isCompromise', false)
         );
@@ -298,7 +372,7 @@ class ForwardChainingSelectionTest extends TestCase
 
         // Laptop duplikat -> unique(session, laptop) tetap ditegakkan
         // setelah rebuild SQLite pada migration 000008.
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         DB::table('recommendations')->insert([
             'diagnostic_session_id' => $session->id,
             'laptop_spec_id' => $specs[0]->id,
@@ -393,7 +467,7 @@ class ForwardChainingSelectionTest extends TestCase
                 }
             }
             // Setiap baris punya persyaratan inference atau keterbatasan.
-            $hasLimitations = !empty($row['details']['limitations'] ?? []);
+            $hasLimitations = ! empty($row['details']['limitations'] ?? []);
             $this->assertTrue(
                 $hasInference || $hasLimitations,
                 'Kandidat tanpa spesifikasi hasil inferensi harus ada keterbatasan'

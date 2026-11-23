@@ -229,6 +229,38 @@
                         </div>
                     </div>
 
+                    <section
+                        v-if="forwardChainingExplanations.length > 0"
+                        class="px-6 py-6 border-b border-line"
+                        aria-labelledby="forward-chaining-explanation-title"
+                    >
+                        <h2 id="forward-chaining-explanation-title" class="text-lg font-semibold text-ink mb-3">
+                            Mengapa spesifikasi ini direkomendasikan?
+                        </h2>
+                        <div class="space-y-2">
+                            <details
+                                v-for="explanation in forwardChainingExplanations"
+                                :key="explanation.key"
+                                class="rounded-lg border border-line bg-canvas/50 dark:bg-[#1b3047]"
+                            >
+                                <summary class="cursor-pointer px-4 py-3 font-medium text-ink">
+                                    {{ explanation.label }} {{ explanation.value }}
+                                </summary>
+                                <div class="px-4 pb-4 space-y-3">
+                                    <p class="text-sm text-ink-soft">
+                                        Kesimpulan sistem: {{ explanation.label }} {{ explanation.value }}.
+                                    </p>
+                                    <ul class="space-y-2">
+                                        <li v-for="(support, index) in explanation.explanations" :key="`${explanation.key}-${index}`" class="text-sm text-ink-soft">
+                                            <span class="font-medium text-ink">{{ support.rule }}</span>
+                                            <span> — {{ support.reason }}</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </details>
+                        </div>
+                    </section>
+
                     <div class="px-6 py-6 border-b border-line">
                         <h2 class="text-lg font-semibold text-ink mb-3">
                             Status Evaluasi Aturan
@@ -414,6 +446,21 @@
                                         </div>
                                     </div>
 
+                                    <div class="mb-4 rounded-lg border border-line bg-surface p-4">
+                                        <h4 class="text-sm font-semibold text-ink">Alasan rekomendasi</h4>
+                                        <p class="mt-1 text-sm text-ink-soft">
+                                            <template v-if="hasStructuredRequirements(recommendation)">
+                                                {{ recommendationExplanation(recommendation) }}
+                                            </template>
+                                            <template v-else-if="recommendation.match_reason">
+                                                {{ recommendation.match_reason }}
+                                            </template>
+                                            <template v-else>
+                                                Penjelasan evaluasi spesifikasi tidak tersedia pada data rekomendasi.
+                                            </template>
+                                        </p>
+                                    </div>
+
                                     <!-- Spesifikasi -->
                                     <div v-if="recommendation.laptopSpec" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                                         <div>
@@ -465,6 +512,9 @@
                                             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                                                 <h4 class="text-sm font-semibold text-ink">
                                                     Penilaian Spesifikasi
+                                                    <span v-if="hasStructuredRequirements(recommendation)" class="font-normal text-ink-soft">
+                                                        ({{ explanationCounts(recommendation).evaluatedCount }} dinilai, {{ explanationCounts(recommendation).unknownCount }} tidak dinilai)
+                                                    </span>
                                                 </h4>
                                                 <p class="text-xs text-ink-soft">
                                                     <template v-if="hasStructuredRequirements(recommendation)">
@@ -774,7 +824,16 @@ import Button from '@/components/Button.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { collectRecommendedSpecs, hasAnyInferredSpec } from '@/utils/specRecommendation';
+import { recommendationExplanation as explainRecommendation } from '@/utils/recommendationExplainability';
 import type { DiagnosticSession } from '@/types/diagnostic-session';
+
+type ForwardChainingExplanation = {
+    key: string;
+    label: string;
+    value: string | number;
+    source: 'forward_chaining';
+    explanations: Array<{ rule: string; reason: string }>;
+};
 
 type Recommendation = {
     id: number;
@@ -816,6 +875,7 @@ type Recommendation = {
 
 const props = defineProps<{
     session: DiagnosticSession;
+    forwardChainingExplanations?: ForwardChainingExplanation[];
     // Controller selalu mengirim array (boleh kosong) — bukan opsional.
     recommendations: Recommendation[];
     hasFullMatch?: boolean;
@@ -829,6 +889,7 @@ const props = defineProps<{
 type TabKey = ResultTabKey;
 
 const tabs = RESULT_TABS;
+const forwardChainingExplanations = computed(() => props.forwardChainingExplanations ?? []);
 
 const activeTab = ref<TabKey>('ringkasan');
 const tabButtons = ref<Array<HTMLButtonElement | null>>([]);
@@ -969,6 +1030,15 @@ const requirementTexts = (recommendation: Recommendation, passed: boolean): stri
     requirementTextsFromDetails(recommendation.match_details as MatchDetails | null | undefined, passed);
 
 const unmetRequirements = (recommendation: Recommendation): string[] => requirementTexts(recommendation, false);
+
+const explanationCounts = (recommendation: Recommendation) =>
+    explainRecommendation(
+        recommendation.match_details as MatchDetails | null | undefined,
+        recommendation.laptopSpec ?? null,
+    );
+
+const recommendationExplanation = (recommendation: Recommendation): string =>
+    explanationCounts(recommendation).summary;
 
 const recommendationLimitations = (recommendation: Recommendation): string[] =>
     recommendation.match_details?.limitations ?? [];
