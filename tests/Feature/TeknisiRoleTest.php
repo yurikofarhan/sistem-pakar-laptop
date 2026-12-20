@@ -120,16 +120,82 @@ class TeknisiRoleTest extends TestCase
         $spec = LaptopSpec::where('model', 'Aspire Pending')->first();
         $this->assertSame('pending', $spec->verification_status);
 
-        $service = new ForwardChainingService;
-        $session = DiagnosticSession::factory()->create(['input_facts' => ['usage' => 'kuliah']]);
+        $session = DiagnosticSession::factory()->create([
+            'input_facts' => ['usage' => 'kuliah', 'budget_range' => '10000000 - 15000000'],
+        ]);
 
-        $candidates = $service->generateRecommendations($session);
+        $candidates = (new ForwardChainingService)->generateRecommendations($session);
 
-        $found = collect($candidates['candidates'] ?? [])->contains(
-            fn ($candidate) => isset($candidate['spec']) && $candidate['spec']->id === $spec->id
-        );
+        $this->assertArrayNotHasKey($spec->id, $candidates, 'Spesifikasi pending tidak boleh masuk kandidat rekomendasi.');
+    }
 
-        $this->assertFalse($found, 'Spesifikasi pending tidak boleh masuk kandidat rekomendasi.');
+    public function test_hanya_spesifikasi_verified_dan_aktif_masuk_kandidat_rekomendasi(): void
+    {
+        $base = [
+            'price' => 12000000,
+            'processor' => 'Intel Core i5',
+            'ram_gb' => 16,
+            'storage_gb' => 512,
+            'graphics' => 'Intel Iris',
+            'battery_wh' => 56,
+            'weight_kg' => 1.6,
+        ];
+
+        $verifiedActive = LaptopSpec::factory()->create($base + [
+            'brand' => 'Asus', 'model' => 'Verified Active',
+            'is_active' => true, 'verification_status' => 'verified',
+        ]);
+        $pendingActive = LaptopSpec::factory()->create($base + [
+            'brand' => 'Asus', 'model' => 'Pending Active',
+            'is_active' => true, 'verification_status' => 'pending',
+        ]);
+        $rejectedActive = LaptopSpec::factory()->create($base + [
+            'brand' => 'Asus', 'model' => 'Rejected Active',
+            'is_active' => true, 'verification_status' => 'rejected',
+        ]);
+        $verifiedInactive = LaptopSpec::factory()->create($base + [
+            'brand' => 'Asus', 'model' => 'Verified Inactive',
+            'is_active' => false, 'verification_status' => 'verified',
+        ]);
+
+        $session = DiagnosticSession::factory()->create([
+            'input_facts' => ['usage' => 'kuliah', 'budget_range' => '10000000 - 15000000'],
+        ]);
+
+        $candidates = (new ForwardChainingService)->generateRecommendations($session);
+
+        $this->assertArrayHasKey($verifiedActive->id, $candidates);
+        $this->assertArrayNotHasKey($pendingActive->id, $candidates);
+        $this->assertArrayNotHasKey($rejectedActive->id, $candidates);
+        $this->assertArrayNotHasKey($verifiedInactive->id, $candidates);
+    }
+
+    public function test_tanpa_spesifikasi_verified_tidak_ada_kandidat_rekomendasi(): void
+    {
+        $base = [
+            'price' => 12000000,
+            'processor' => 'Intel Core i5',
+            'ram_gb' => 16,
+            'storage_gb' => 512,
+            'graphics' => 'Intel Iris',
+            'battery_wh' => 56,
+            'weight_kg' => 1.6,
+        ];
+
+        LaptopSpec::factory()->create($base + [
+            'brand' => 'Asus', 'model' => 'Pending Only',
+            'is_active' => true, 'verification_status' => 'pending',
+        ]);
+        LaptopSpec::factory()->create($base + [
+            'brand' => 'Asus', 'model' => 'Rejected Only',
+            'is_active' => true, 'verification_status' => 'rejected',
+        ]);
+
+        $session = DiagnosticSession::factory()->create([
+            'input_facts' => ['usage' => 'kuliah', 'budget_range' => '10000000 - 15000000'],
+        ]);
+
+        $this->assertSame([], (new ForwardChainingService)->generateRecommendations($session));
     }
 
     public function test_teknisi_tidak_bisa_menyetujui_pengajuan_sendiri(): void

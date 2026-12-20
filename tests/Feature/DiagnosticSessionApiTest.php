@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\DiagnosticSession;
 use App\Models\LaptopSpec;
+use App\Models\Recommendation;
+use App\Models\Rule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -66,6 +68,7 @@ class DiagnosticSessionApiTest extends TestCase
         ]);
         // Weight Scoring sudah dihapus: tidak ada lagi max_score di respons.
         $response->assertJsonMissingPath('data.max_score');
+        $response->assertJsonMissingPath('data.session.inference_result.internal_provenance');
 
         $this->assertTrue($response->json('success'));
         $this->assertNotNull($response->json('data.session.id'));
@@ -126,6 +129,93 @@ class DiagnosticSessionApiTest extends TestCase
         ]);
     }
 
+    public function test_api_detail_returns_legacy_recommendation_match_reason(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $session = DiagnosticSession::create([
+            'user_id' => $user->id,
+            'input_facts' => ['usage' => 'business'],
+            'status' => 'completed',
+        ]);
+        Recommendation::create([
+            'diagnostic_session_id' => $session->id,
+            'laptop_spec_id' => LaptopSpec::query()->firstOrFail()->id,
+            'rank' => 1,
+            'match_reason' => 'Rekomendasi lama berdasarkan kecocokan kebutuhan.',
+            'match_details' => null,
+        ]);
+
+        $this->getJson("/api/diagnostic-sessions/{$session->id}")
+            ->assertOk()
+            ->assertJsonPath('data.recommendations.0.match_reason', 'Rekomendasi lama berdasarkan kecocokan kebutuhan.')
+            ->assertJsonPath('data.recommendations.0.match_details', null);
+    }
+
+    public function test_api_detail_returns_real_explainability_payload_without_internal_provenance(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $session = DiagnosticSession::create([
+            'user_id' => $user->id,
+            'input_facts' => ['usage' => 'business'],
+            'status' => 'completed',
+            'inference_result' => [
+                'final_facts' => ['rec_ram_gb' => 16],
+                'matched_rule_ids' => [123],
+                'internal_provenance' => ['facts' => ['rec_ram_gb' => [
+                    'final_value' => 16,
+                    'supporting_rule_ids' => [123],
+                    'contributions' => [[
+                        'rule_id' => 123,
+                        'proposed_value' => 16,
+                        'merge_outcome' => 'written',
+                        'resulting_value' => 16,
+                        'matched_conditions' => [['fact_key' => 'usage', 'operator' => 'equals', 'expected_value' => 'business']],
+                    ]],
+                ]]],
+            ],
+        ]);
+        $rule = Rule::create([
+            'name' => 'Public explanation rule',
+            'activation' => 'once',
+            'is_active' => false,
+            'priority' => 1,
+        ]);
+        $inferenceResult = $session->inference_result;
+        $inferenceResult['matched_rule_ids'] = [$rule->id];
+        $inferenceResult['internal_provenance']['facts']['rec_ram_gb']['supporting_rule_ids'] = [$rule->id];
+        $inferenceResult['internal_provenance']['facts']['rec_ram_gb']['contributions'][0]['rule_id'] = $rule->id;
+        $session->inference_result = $inferenceResult;
+        $session->save();
+        $laptop = LaptopSpec::query()->firstOrFail();
+        Recommendation::create([
+            'diagnostic_session_id' => $session->id,
+            'laptop_spec_id' => $laptop->id,
+            'rank' => 1,
+            'match_reason' => 'Memenuhi RAM; baterai tidak tersedia.',
+            'match_details' => [
+                'status' => 'alternatif',
+                'full_match' => false,
+                'requirements' => [
+                    ['key' => 'ram_gb', 'label' => 'RAM', 'required' => '8 GB', 'actual' => '8 GB', 'passed' => true, 'evaluated' => true],
+                    ['key' => 'battery_wh', 'label' => 'Baterai', 'required' => '50 Wh', 'actual' => null, 'passed' => false, 'evaluated' => false, 'reason' => 'Data baterai tidak tersedia.'],
+                    ['key' => 'storage_gb', 'label' => 'Penyimpanan', 'required' => '1024 GB', 'actual' => '512 GB', 'passed' => false, 'evaluated' => true],
+                ],
+            ],
+        ]);
+
+        $this->getJson("/api/diagnostic-sessions/{$session->id}")
+            ->assertOk()
+            ->assertJsonPath('data.forward_chaining_explanations.0.source', 'forward_chaining')
+            ->assertJsonMissingPath('data.inference_result.internal_provenance')
+            ->assertJsonMissingPath('data.recommendations.0.match_details.internal_provenance')
+            ->assertJsonPath('data.recommendations.0.match_details.status', 'alternatif')
+            ->assertJsonPath('data.recommendations.0.match_details.requirements.0.evaluated', true)
+            ->assertJsonPath('data.recommendations.0.match_details.requirements.1.actual', null)
+            ->assertJsonMissingPath('data.recommendations.0.internal_provenance');
+    }
+
     public function test_diagnostic_session_get_show_reads_legacy_score(): void
     {
         $user = User::factory()->create();
@@ -169,7 +259,7 @@ class DiagnosticSessionApiTest extends TestCase
 
         $response = $this->postJson('/api/diagnostic-sessions', [
             'input_facts' => [
-                'budget' => 15000000,
+                'budget' => 30000000,
                 'usage' => 'gaming',
                 'processor' => 'Intel Core i7',
                 'ram_gb' => 16,

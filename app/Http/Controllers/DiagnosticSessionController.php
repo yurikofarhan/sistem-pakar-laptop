@@ -6,12 +6,14 @@ use App\Http\Controllers\Concerns\SortsRequests;
 use App\Http\Resources\DiagnosticSessionResource;
 use App\Models\DiagnosticSession;
 use App\Services\ConsultationSchemaService;
+use App\Services\ForwardChainingExplanationService;
 use App\Services\ForwardChainingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 class DiagnosticSessionController extends Controller
 {
@@ -257,24 +259,24 @@ class DiagnosticSessionController extends Controller
         $validated = $request->validate($this->inputFactsRules());
 
         try {
-            DB::beginTransaction();
+            $session = DB::transaction(function () use ($request, $validated, $service): DiagnosticSession {
+                $session = DiagnosticSession::create([
+                    'user_id' => $request->user()->id,
+                    'input_facts' => $validated['input_facts'],
+                    'status' => 'pending',
+                ]);
 
-            $session = DiagnosticSession::create([
-                'user_id' => $request->user()->id,
-                'input_facts' => $validated['input_facts'],
-                'status' => 'pending',
-            ]);
+                $service->infer($session);
 
-            $service->infer($session);
+                $candidates = $service->generateRecommendations($session);
+                $service->saveRecommendations($session, $candidates);
 
-            $candidates = $service->generateRecommendations($session);
-            $service->saveRecommendations($session, $candidates);
+                $session->score = null;
+                $session->status = 'completed';
+                $session->save();
 
-            $session->score = null;
-            $session->status = 'completed';
-            $session->save();
-
-            DB::commit();
+                return $session;
+            });
 
             // Load relasi SEBELUM serialisasi agar data lengkap di response.
             $session->load('recommendations.laptopSpec');
@@ -288,7 +290,9 @@ class DiagnosticSessionController extends Controller
                 ],
             ]);
         } catch (\Throwable $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
 
             // Jangan mengirim exception mentah ke client (bisa membocorkan
             // path/SQL/internal). Log untuk operator, respons hanya pesan generik.
@@ -307,41 +311,75 @@ class DiagnosticSessionController extends Controller
     public function store(Request $request, ForwardChainingService $service)
     {
         $validated = $request->validate($this->inputFactsRules());
+        $diagnosticStage = 'starting transaction';
+        Log::info('Diagnostic request started', ['user_id' => $request->user()->id]);
 
         try {
-            DB::beginTransaction();
+            $session = DB::transaction(function () use ($request, $validated, $service, &$diagnosticStage): DiagnosticSession {
+                $diagnosticStage = 'creating session';
+                $session = DiagnosticSession::create([
+                    'user_id' => $request->user()->id,
+                    'input_facts' => $validated['input_facts'],
+                    'status' => 'pending',
+                ]);
 
-            $session = DiagnosticSession::create([
-                'user_id' => $request->user()->id,
-                'input_facts' => $validated['input_facts'],
-                'status' => 'pending',
-            ]);
+                $diagnosticStage = 'running inference';
+                $service->infer($session);
 
-            $service->infer($session);
+                $diagnosticStage = 'generating recommendations';
+                $candidates = $service->generateRecommendations($session);
 
-            $candidates = $service->generateRecommendations($session);
-            $service->saveRecommendations($session, $candidates);
+                $diagnosticStage = 'saving recommendations';
+                $service->saveRecommendations($session, $candidates);
 
-            $session->score = null;
-            $session->status = 'completed';
-            $session->save();
+                $diagnosticStage = 'completing session';
+                $session->score = null;
+                $session->status = 'completed';
+                $session->save();
 
-            DB::commit();
+                $diagnosticStage = 'committing transaction';
+
+                return $session;
+            });
 
             return redirect()->route('diagnostic-sessions.show', $session)
                 ->with('success', 'Diagnosis selesai. Berikut rekomendasi untuk Anda.');
         } catch (\Throwable $e) {
-            DB::rollBack();
+            $databaseConnection = DB::connection();
+            $transactionLevelBeforeRollback = $databaseConnection->transactionLevel();
+            $originalException = $e;
+            while ($originalException->getPrevious() !== null) {
+                $originalException = $originalException->getPrevious();
+            }
 
-            // Jangan menampilkan exception mentah ke pengguna.
-            return back()->with('error', 'Terjadi kesalahan saat memproses diagnosis. Silakan coba lagi.');
+            Log::error('Diagnostic processing failed before rollback', [
+                'stage' => $diagnosticStage,
+                'user_id' => $request->user()->id,
+                'transaction_level' => $transactionLevelBeforeRollback,
+                'exception_class' => $e::class,
+                'exception_code' => $e->getCode(),
+                'exception_message' => $e->getMessage(),
+                'root_exception_class' => $originalException::class,
+                'root_exception_code' => $originalException->getCode(),
+                'root_exception_message' => $originalException->getMessage(),
+            ]);
+
+            if ($databaseConnection->transactionLevel() > 0) {
+                DB::rollBack();
+            }
+
+            $errorMessage = $request->user()->canAccessAdmin()
+                ? 'Diagnostic failed: '.$originalException->getMessage()
+                : 'Terjadi kesalahan saat memproses diagnosis. Silakan coba lagi.';
+
+            return back()->with('error', $errorMessage);
         }
     }
 
     /**
      * Display the specified diagnostic session.
      */
-    public function show(Request $request, string $id)
+    public function show(Request $request, string $id, ForwardChainingExplanationService $explanationService)
     {
         $session = DiagnosticSession::with(['user', 'recommendations.laptopSpec'])
             ->findOrFail($id);
@@ -362,6 +400,8 @@ class DiagnosticSessionController extends Controller
                 return $data;
             });
 
+        $explanations = $explanationService->forInferenceResult($session->inference_result ?? []);
+
         // Flag hasil: sesuai bila ada kandidat status `sesuai`
         // (semua persyaratan boolean lolos). Data lama tetap dibaca via
         // flag turunan `full_match` yang disimpan di match_details.
@@ -378,6 +418,7 @@ class DiagnosticSessionController extends Controller
 
         return inertia('DiagnosticSession/Show', [
             'session' => $session,
+            'forwardChainingExplanations' => $explanations,
             'recommendations' => $recommendations,
             'hasFullMatch' => $hasFullMatch,
             'isCompromise' => $recommendations->isNotEmpty() && ! $hasFullMatch,

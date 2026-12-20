@@ -22,6 +22,7 @@ class KbValidationController extends Controller
         'less_than',
         'less_than_or_equal',
         'in',
+        'contains_all',
         'not_in',
         'contains',
         'null',
@@ -29,7 +30,7 @@ class KbValidationController extends Controller
     ];
 
     /** Operator yang membutuhkan expected_value berupa array. */
-    private const ARRAY_OPERATORS = ['in', 'not_in'];
+    private const ARRAY_OPERATORS = ['in', 'contains_all', 'not_in'];
 
     /** Operator yang tidak membutuhkan expected_value. */
     private const NULL_OPERATORS = ['null', 'not_null'];

@@ -32,25 +32,28 @@
                 <template v-for="(link, index) in links" :key="index">
                     <Link
                         v-if="link.url && !link.active"
-                        :href="link.url"
+                        :href="paginationHref(link.url)"
                         class="px-3 py-1.5 text-sm rounded-lg text-ink-soft hover:bg-canvas dark:hover:bg-[#334e68] focus:outline-none focus:ring-2 focus:ring-primary"
+                        :aria-label="accessibleLabel(link.label)"
                         @click="emit('click', link)"
                     >
-                        {{ link.label }}
+                        {{ displayLabel(link.label) }}
                     </Link>
                     <span
                         v-else-if="link.active"
                         class="px-3 py-1.5 text-sm rounded-lg bg-primary text-white"
                         aria-current="page"
+                        :aria-label="`Halaman ${displayLabel(link.label)}`"
                     >
-                        {{ link.label }}
+                        {{ displayLabel(link.label) }}
                     </span>
                     <span
                         v-else
                         class="px-3 py-1 text-sm text-muted dark:text-ink-soft"
                         aria-disabled="true"
+                        :aria-label="accessibleLabel(link.label)"
                     >
-                        {{ link.label }}
+                        {{ displayLabel(link.label) }}
                     </span>
                 </template>
             </nav>
@@ -83,6 +86,41 @@ const emit = defineEmits<{
 }>();
 
 const page = usePage();
+
+function displayLabel(label: string): string {
+    if (label.includes('Previous')) {
+        return '« Prev';
+    }
+
+    if (label.includes('Next')) {
+        return 'Next »';
+    }
+
+    return label;
+}
+
+function accessibleLabel(label: string): string {
+    if (label.includes('Previous')) {
+        return 'Halaman sebelumnya';
+    }
+
+    if (label.includes('Next')) {
+        return 'Halaman berikutnya';
+    }
+
+    return `Halaman ${displayLabel(label)}`;
+}
+
+function paginationHref(url: string): string {
+    const target = new URL(url, window.location.origin);
+
+    if (target.hostname === window.location.hostname && target.protocol !== window.location.protocol) {
+        target.protocol = window.location.protocol;
+        target.port = window.location.port;
+    }
+
+    return `${target.pathname}${target.search}${target.hash}`;
+}
 
 function onPerPageChange(event: Event): void {
     const value = Number((event.target as HTMLSelectElement).value);

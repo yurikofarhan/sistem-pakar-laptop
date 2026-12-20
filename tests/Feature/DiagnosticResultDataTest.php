@@ -6,6 +6,8 @@ use App\Models\DiagnosticSession;
 use App\Models\LaptopSpec;
 use App\Models\User;
 use App\Services\ForwardChainingService;
+use Database\Seeders\LaptopDataSeeder;
+use Database\Seeders\RuleDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -18,8 +20,8 @@ class DiagnosticResultDataTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(\Database\Seeders\LaptopDataSeeder::class);
-        $this->seed(\Database\Seeders\RuleDataSeeder::class);
+        $this->seed(LaptopDataSeeder::class);
+        $this->seed(RuleDataSeeder::class);
     }
 
     public function test_show_result_contains_laptop_specs_with_camel_case_relation(): void
@@ -34,6 +36,7 @@ class DiagnosticResultDataTest extends TestCase
                 'storage_gb' => '512',
                 'budget_range' => '10000000 - 15000000',
                 'usage' => 'kuliah',
+                'usage_intensity' => 'ringan',
                 'portability' => 'high',
             ],
         ]);
@@ -41,6 +44,7 @@ class DiagnosticResultDataTest extends TestCase
         $session = DiagnosticSession::where('user_id', $user->id)->first();
         $this->assertNotNull($session);
         $this->assertGreaterThan(0, $session->recommendations()->count());
+        $this->assertNotEmpty($session->inference_result['internal_provenance']['facts'] ?? []);
 
         $response = $this->actingAs($user)->get(route('diagnostic-sessions.show', $session));
 
@@ -55,6 +59,7 @@ class DiagnosticResultDataTest extends TestCase
             ->where('recommendations.0.match_details.status', 'sesuai')
             // Diagnosis baru tidak membawa skor persentase.
             ->where('recommendations.0.match_score', null)
+            ->has('forwardChainingExplanations')
         );
 
         $recommendations = $response->viewData('page')['props']['recommendations'] ?? null;
@@ -324,7 +329,8 @@ class DiagnosticResultDataTest extends TestCase
             });
     }
 
-    public function test_empty_state_when_no_laptop_within_budget(): void    {
+    public function test_empty_state_when_no_laptop_within_budget(): void
+    {
         $user = User::factory()->create();
         $service = $this->app->make(ForwardChainingService::class);
 

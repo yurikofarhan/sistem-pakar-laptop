@@ -314,8 +314,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Kombinasi dev tools berat',
                 'priority' => 80,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['android-studio']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['docker']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['android-studio', 'docker']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_ram_gb', 'value' => 16, 'confidence' => 0.95],
@@ -328,8 +327,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Kombinasi desain dan 3D',
                 'priority' => 80,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['photoshop']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['blender']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['photoshop', 'blender']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_gpu', 'value' => 'dedicated', 'confidence' => 0.95],
@@ -725,8 +723,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Development dengan container',
                 'priority' => 78,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['vscode']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['docker']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['vscode', 'docker']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_ram_gb', 'value' => 16, 'confidence' => 0.9],
@@ -738,8 +735,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Desain UI dan edit foto',
                 'priority' => 72,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['figma']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['photoshop']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['figma', 'photoshop']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_ram_gb', 'value' => 16, 'confidence' => 0.85],
@@ -751,8 +747,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => '3D modeling dan rendering',
                 'priority' => 80,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['sketchup']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['blender']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['sketchup', 'blender']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_gpu', 'value' => 'dedicated', 'confidence' => 0.95],
@@ -765,8 +760,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Mobile dan web development',
                 'priority' => 75,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['android-studio']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['vscode']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['android-studio', 'vscode']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_ram_gb', 'value' => 16, 'confidence' => 0.9],
@@ -779,9 +773,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Desain web lengkap',
                 'priority' => 76,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['photoshop']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['figma']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['browser']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['photoshop', 'figma', 'browser']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_ram_gb', 'value' => 16, 'confidence' => 0.9],
@@ -793,8 +785,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Penggunaan office ringan',
                 'priority' => 25,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['ms-office']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['browser']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['ms-office', 'browser']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_processor', 'value' => 'kelas-dasar', 'confidence' => 0.8],
@@ -806,8 +797,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Container dan 3D rendering',
                 'priority' => 82,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['docker']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['blender']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['docker', 'blender']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_ram_gb', 'value' => 16, 'confidence' => 0.95],
@@ -820,8 +810,7 @@ class ComprehensiveRuleSeeder extends Seeder
                 'description' => 'Mobile dev dan 3D',
                 'priority' => 82,
                 'conditions' => [
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['android-studio']],
-                    ['fact_key' => 'application', 'operator' => 'in', 'expected_value' => ['blender']],
+                    ['fact_key' => 'application', 'operator' => 'contains_all', 'expected_value' => ['android-studio', 'blender']],
                 ],
                 'conclusions' => [
                     ['conclusion_code' => 'rec_ram_gb', 'value' => 16, 'confidence' => 0.95],
@@ -1041,40 +1030,133 @@ class ComprehensiveRuleSeeder extends Seeder
         $skipped = 0;
 
         foreach ($rules as $ruleData) {
-            // Idempotent: lewati rule yang sudah ada (berdasarkan nama).
-            if (Rule::where('name', $ruleData['name'])->exists()) {
+            $existingRule = Rule::where('name', $ruleData['name'])->first();
+            if ($existingRule !== null) {
                 $skipped++;
-
-                continue;
+                Rule::whereKey($existingRule->id)->update([
+                    'description' => $ruleData['description'],
+                    'priority' => $ruleData['priority'],
+                    'is_active' => true,
+                    'activation' => 'once',
+                ]);
             }
 
-            $rule = Rule::create([
-                'name' => $ruleData['name'],
-                'description' => $ruleData['description'],
-                'priority' => $ruleData['priority'],
-                'is_active' => true,
-            ]);
+            $rule = Rule::firstOrCreate(
+                ['name' => $ruleData['name']],
+                [
+                    'description' => $ruleData['description'],
+                    'priority' => $ruleData['priority'],
+                    'is_active' => true,
+                    'activation' => 'once',
+                ],
+            );
 
             foreach ($ruleData['conditions'] as $conditionData) {
-                RuleCondition::create([
-                    'rule_id' => $rule->id,
+                $conditions = $rule->conditions()
+                    ->where('fact_key', $conditionData['fact_key'])
+                    ->where('operator', $conditionData['operator'])
+                    ->get();
+                $expectedValue = $conditionData['expected_value'];
+                $matchingCondition = $conditions->first(
+                    fn (RuleCondition $condition): bool => $condition->expected_value === $expectedValue,
+                );
+
+                if ($matchingCondition !== null) {
+                    $conditions
+                        ->reject(fn (RuleCondition $condition): bool => $condition->is($matchingCondition))
+                        ->each->delete();
+
+                    continue;
+                }
+
+                if (in_array($conditionData['fact_key'], ['application', 'secondary_needs'], true)
+                    && $conditionData['operator'] === 'contains_all') {
+                    $legacyValues = is_array($expectedValue) ? $expectedValue : [$expectedValue];
+                    $legacyConditions = $rule->conditions()
+                        ->where('fact_key', $conditionData['fact_key'])
+                        ->where('operator', 'in')
+                        ->get()
+                        ->filter(fn (RuleCondition $condition): bool => array_intersect(
+                            (array) $condition->expected_value,
+                            $legacyValues,
+                        ) !== []);
+
+                    if ($legacyConditions->count() === count($legacyValues)) {
+                        $legacyConditions->each->delete();
+                    } else {
+                        $legacyCondition = $legacyConditions->first();
+                        if ($legacyCondition !== null) {
+                            $legacyCondition->operator = 'contains_all';
+                            $legacyCondition->expected_value = $expectedValue;
+                            $legacyCondition->saveOrFail();
+                            $legacyConditions
+                                ->reject(fn (RuleCondition $condition): bool => $condition->is($legacyCondition))
+                                ->each->delete();
+
+                            continue;
+                        }
+                    }
+                }
+
+                $condition = new RuleCondition([
                     'fact_key' => $conditionData['fact_key'],
                     'operator' => $conditionData['operator'],
-                    'expected_value' => $conditionData['expected_value'],
+                    'expected_value' => $expectedValue,
                 ]);
+                $condition->rule()->associate($rule);
+                $condition->saveOrFail();
             }
 
             foreach ($ruleData['conclusions'] as $conclusionData) {
-                RuleConclusion::create([
-                    'rule_id' => $rule->id,
-                    'conclusion_code' => $conclusionData['conclusion_code'],
-                    'conclusion_value' => $conclusionData['value'],
-                ]);
+                $existingConclusions = $rule->conclusions()
+                    ->where('conclusion_code', $conclusionData['conclusion_code'])
+                    ->get();
+                $expectedConclusionValue = $conclusionData['value'];
+                $matchingConclusion = $existingConclusions->first(
+                    fn (RuleConclusion $conclusion): bool => $this->conclusionValuesMatch(
+                        $conclusion->conclusion_value,
+                        $expectedConclusionValue,
+                    ),
+                );
+
+                if ($matchingConclusion !== null) {
+                    $existingConclusions
+                        ->reject(fn (RuleConclusion $conclusion): bool => $conclusion->is($matchingConclusion))
+                        ->each->delete();
+
+                    continue;
+                }
+
+                $conclusion = $existingConclusions->first();
+                if ($conclusion === null) {
+                    $conclusion = new RuleConclusion([
+                        'conclusion_code' => $conclusionData['conclusion_code'],
+                    ]);
+                    $conclusion->rule()->associate($rule);
+                }
+
+                $conclusion->conclusion_value = $expectedConclusionValue;
+                $conclusion->saveOrFail();
+                $existingConclusions
+                    ->reject(fn (RuleConclusion $existingConclusion): bool => $existingConclusion->is($conclusion))
+                    ->each->delete();
             }
 
-            $created++;
+            if ($existingRule === null) {
+                $created++;
+            }
         }
 
         $this->command->info("✓ Comprehensive rules: {$created} created, {$skipped} skipped (sudah ada).");
+    }
+
+    private function conclusionValuesMatch(mixed $storedValue, mixed $expectedValue): bool
+    {
+        if (is_string($storedValue) && str_starts_with($storedValue, '"')) {
+            $storedValue = json_decode($storedValue, true);
+        }
+
+        return $storedValue === $expectedValue
+            || (is_numeric($storedValue) && is_numeric($expectedValue) && (float) $storedValue === (float) $expectedValue);
     }
 }

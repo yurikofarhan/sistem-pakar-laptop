@@ -2,11 +2,11 @@
     <AppLayout>
         <!-- Hero -->
         <section class="relative overflow-hidden bg-white dark:bg-[#102a43]">
-            <div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl"></div>
+            <div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl motion-blob"></div>
+            <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-3xl motion-blob motion-blob--slow"></div>
 
             <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-10">
-                <div>
+                <div class="motion-rise">
                     <!-- Badge "Sistem Pakar" kecil di atas judul -->
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/20">
                         Sistem Pakar
@@ -23,14 +23,14 @@
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                         <Link
                             :href="route('diagnostic-sessions.create')"
-                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover"
+                            class="group inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-primary-hover hover:shadow-md active:scale-[0.98]"
                         >
                             Mulai Konsultasi
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            <svg class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                         </Link>
                         <Link
                             :href="user ? route('diagnostic-sessions.index') : route('login')"
-                            class="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-6 py-3 text-sm font-semibold text-ink transition-all duration-200 hover:bg-canvas active:scale-[0.98] dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                         >
                             Lihat Riwayat
                         </Link>
@@ -38,8 +38,8 @@
 
                     <!-- 3 feature cards kecil horizontal -->
                     <div class="mt-7 grid max-w-xl grid-cols-3 gap-3 sm:mt-8">
-                        <div v-for="feature in heroFeatures" :key="feature.label" class="rounded-xl border border-line bg-surface/80 p-3 dark:border-white/10 dark:bg-white/5">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-primary/20">
+                        <div v-for="feature in heroFeatures" :key="feature.label" class="group rounded-xl border border-line bg-surface/80 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md dark:border-white/10 dark:bg-white/5">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-105 dark:bg-primary/20">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path v-for="(d, i) in feature.icon" :key="i" :d="d" />
                                 </svg>
@@ -51,47 +51,28 @@
                 </div>
 
                 <!-- Ilustrasi / gambar laptop -->
-                <div class="relative flex items-center justify-center">
-                    <div class="card-surface rounded-3xl p-6 shadow-xl shadow-primary/5 sm:p-8 dark:bg-[#1b3a55]">
-                        <div class="rounded-2xl bg-canvas p-4 dark:bg-[#243b53]">
-                            <svg viewBox="0 0 560 360" class="h-auto w-full" role="img" aria-label="Ilustrasi laptop dengan dashboard rekomendasi">
-                                <rect x="70" y="40" width="420" height="250" rx="16" fill="#102A43" />
-                                <rect x="86" y="56" width="388" height="218" rx="10" fill="#F0F4F8" />
-                                <rect x="86" y="56" width="388" height="34" rx="10" fill="#D9E2EC" />
-                                <circle cx="106" cy="73" r="5" fill="#EF4444" />
-                                <circle cx="122" cy="73" r="5" fill="#F59E0B" />
-                                <circle cx="138" cy="73" r="5" fill="#22C55E" />
-                                <rect x="104" y="108" width="120" height="10" rx="5" fill="#829AB1" />
-                                <rect x="104" y="128" width="86" height="8" rx="4" fill="#BCCCDC" />
-                                <rect x="104" y="156" width="160" height="96" rx="10" fill="#FFFFFF" stroke="#BCCCDC" />
-                                <rect x="120" y="174" width="76" height="8" rx="4" fill="#2563EB" />
-                                <rect x="120" y="192" width="126" height="7" rx="3.5" fill="#BCCCDC" />
-                                <rect x="120" y="208" width="104" height="7" rx="3.5" fill="#BCCCDC" />
-                                <rect x="120" y="228" width="64" height="12" rx="6" fill="#DBEAFE" />
-                                <rect x="284" y="108" width="174" height="144" rx="10" fill="#FFFFFF" stroke="#BCCCDC" />
-                                <rect x="300" y="126" width="92" height="9" rx="4.5" fill="#102A43" />
-                                <rect x="300" y="146" width="140" height="7" rx="3.5" fill="#BCCCDC" />
-                                <rect x="300" y="162" width="120" height="7" rx="3.5" fill="#BCCCDC" />
-                                <rect x="300" y="186" width="142" height="48" rx="8" fill="#F0F4F8" />
-                                <rect x="312" y="200" width="60" height="8" rx="4" fill="#486581" />
-                                <rect x="312" y="216" width="94" height="7" rx="3.5" fill="#829AB1" />
-                                <rect x="238" y="290" width="84" height="10" rx="5" fill="#102A43" />
-                                <rect x="60" y="300" width="440" height="14" rx="7" fill="#243B53" />
-                            </svg>
-                        </div>
+                <div
+                    ref="heroStage"
+                    class="relative flex items-center justify-center"
+                    @mousemove="onHeroMove"
+                    @mouseleave="resetHeroTilt"
+                >
+                    <!-- Glow dekoratif -->
+                    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+                        <div class="motion-blob absolute -right-4 top-0 h-56 w-56 rounded-full bg-primary/15 blur-3xl"></div>
+                        <div class="motion-blob motion-blob--slow absolute -left-6 bottom-2 h-48 w-48 rounded-full bg-primary/10 blur-3xl"></div>
+                    </div>
 
-                        <div class="mt-4 flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3 dark:border-white/10 dark:bg-white/5">
-                            <div class="flex items-center gap-3">
-                                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
-                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                                </span>
-                                <div>
-                                    <p class="text-sm font-semibold text-ink dark:text-white">Rekomendasi siap</p>
-                                    <p class="text-xs text-ink-soft dark:text-white/60">Berdasarkan kebutuhan Anda</p>
-                                </div>
-                            </div>
-                            <span class="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">Sesuai</span>
-                        </div>
+                    <div class="motion-rise relative w-full max-w-[36rem]">
+                        <img
+                            src="/images/hero-img.png"
+                            alt="Ilustrasi laptop dengan jaringan data, server, dan grafik analisis spesifikasi"
+                            class="h-auto w-full select-none transition-transform duration-300 ease-out will-change-transform"
+                            :style="heroTiltStyle"
+                            width="780"
+                            height="646"
+                            draggable="false"
+                        />
                     </div>
                 </div>
             </div>
@@ -106,7 +87,7 @@
                 </div>
 
                 <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    <article v-for="feature in features" :key="feature.title" class="card-surface rounded-2xl p-6 shadow-sm">
+                    <article v-for="feature in features" :key="feature.title" class="card-surface rounded-2xl p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-primary/20">
                         <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path v-for="(d, index) in feature.icon" :key="index" :d="d" />
@@ -128,7 +109,7 @@
                 </p>
                 <Link
                     :href="route('diagnostic-sessions.create')"
-                    class="mt-6 inline-flex items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-navy transition-colors hover:bg-[#F0F4F8]"
+                    class="mt-6 inline-flex items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-navy transition-all duration-200 hover:bg-[#F0F4F8] hover:shadow-md active:scale-[0.98]"
                 >
                     Mulai Konsultasi
                 </Link>
@@ -138,13 +119,45 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
+
+/** Efek parallax ringan pada ilustrasi hero. */
+const heroStage = ref<HTMLElement | null>(null);
+const heroTilt = ref({ x: 0, y: 0 });
+const prefersReducedMotion = ref(false);
+
+const heroTiltStyle = computed(() => ({
+    transform: `perspective(1200px) rotateX(${heroTilt.value.x}deg) rotateY(${heroTilt.value.y}deg)`,
+}));
+
+const onHeroMove = (event: MouseEvent) => {
+    if (prefersReducedMotion.value || !heroStage.value) {
+        return;
+    }
+
+    const rect = heroStage.value.getBoundingClientRect();
+    const relativeX = (event.clientX - rect.left) / rect.width - 0.5;
+    const relativeY = (event.clientY - rect.top) / rect.height - 0.5;
+
+    heroTilt.value = {
+        x: Number((-relativeY * 4).toFixed(2)),
+        y: Number((relativeX * 6).toFixed(2)),
+    };
+};
+
+const resetHeroTilt = () => {
+    heroTilt.value = { x: 0, y: 0 };
+};
+
+onMounted(() => {
+    prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+});
 
 const highlights = [
     { label: 'Metode', value: 'Forward Chaining' },
@@ -188,3 +201,46 @@ const features = [
     },
 ];
 </script>
+
+<style scoped>
+@keyframes hero-rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes blob-drift {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(14px, -18px, 0) scale(1.08);
+    }
+}
+
+.motion-rise {
+    animation: hero-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.motion-blob {
+    animation: blob-drift 16s ease-in-out infinite;
+}
+
+.motion-blob--slow {
+    animation-duration: 22s;
+    animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .motion-rise,
+    .motion-blob {
+        animation: none;
+    }
+}
+</style>

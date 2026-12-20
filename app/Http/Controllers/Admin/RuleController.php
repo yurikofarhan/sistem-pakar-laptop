@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\SortsRequests;
+use App\Http\Controllers\Controller;
 use App\Models\Rule;
-use App\Models\RuleCondition;
-use App\Models\RuleConclusion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule as ValidationRule;
+use Illuminate\Validation\ValidationException;
 
 class RuleController extends Controller
 {
@@ -16,6 +16,7 @@ class RuleController extends Controller
 
     /** Kolom yang boleh diurutkan di halaman daftar (whitelist). */
     private const INDEX_SORTABLE = ['name', 'priority'];
+
     private const SUPPORTED_OPERATORS = [
         'equals',
         'not_equals',
@@ -24,13 +25,14 @@ class RuleController extends Controller
         'less_than',
         'less_than_or_equal',
         'in',
+        'contains_all',
         'not_in',
         'contains',
         'null',
         'not_null',
     ];
 
-    private const ARRAY_OPERATORS = ['in', 'not_in'];
+    private const ARRAY_OPERATORS = ['in', 'contains_all', 'not_in'];
 
     private const NULL_OPERATORS = ['null', 'not_null'];
 
@@ -45,7 +47,7 @@ class RuleController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
@@ -63,7 +65,7 @@ class RuleController extends Controller
                 'search' => $request->search,
                 'is_active' => $request->input('is_active'),
             ],
-            'sort' => ($sortDirection === 'desc' ? '-' : '') . $sortColumn,
+            'sort' => ($sortDirection === 'desc' ? '-' : '').$sortColumn,
         ]);
     }
 
@@ -86,25 +88,24 @@ class RuleController extends Controller
         $validated = $this->validateRule($request);
 
         try {
-            DB::beginTransaction();
+            $rule = DB::transaction(function () use ($validated): Rule {
+                $rule = Rule::create([
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'priority' => $validated['priority'],
+                    'is_active' => $validated['is_active'] ?? true,
+                    'activation' => $validated['activation'] ?? 'once',
+                ]);
 
-            $rule = Rule::create([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'priority' => $validated['priority'],
-                'is_active' => $validated['is_active'] ?? true,
-                'activation' => $validated['activation'] ?? 'once',
-            ]);
+                $this->saveConditions($rule, $validated['conditions'] ?? []);
+                $this->saveConclusions($rule, $validated['conclusions'] ?? []);
 
-            $this->saveConditions($rule, $validated['conditions'] ?? []);
-            $this->saveConclusions($rule, $validated['conclusions'] ?? []);
-
-            DB::commit();
+                return $rule;
+            });
 
             return redirect()->route('admin.rules.show', $rule)
                 ->with('success', 'Aturan berhasil disimpan.');
         } catch (\Throwable $e) {
-            DB::rollBack();
 
             return back()->with('error', 'Gagal menyimpan aturan. Silakan coba lagi.')->withInput();
         }
@@ -146,29 +147,26 @@ class RuleController extends Controller
         $validated = $this->validateRule($request);
 
         try {
-            DB::beginTransaction();
+            DB::transaction(function () use ($rule, $validated): void {
+                $rule->update([
+                    'name' => $validated['name'],
+                    'description' => $validated['description'] ?? null,
+                    'priority' => $validated['priority'],
+                    'is_active' => $validated['is_active'] ?? true,
+                    'activation' => $validated['activation'] ?? 'once',
+                ]);
 
-            $rule->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'priority' => $validated['priority'],
-                'is_active' => $validated['is_active'] ?? true,
-                'activation' => $validated['activation'] ?? 'once',
-            ]);
+                // Replace conditions and conclusions
+                $rule->conditions()->delete();
+                $rule->conclusions()->delete();
 
-            // Replace conditions and conclusions
-            $rule->conditions()->delete();
-            $rule->conclusions()->delete();
-
-            $this->saveConditions($rule, $validated['conditions'] ?? []);
-            $this->saveConclusions($rule, $validated['conclusions'] ?? []);
-
-            DB::commit();
+                $this->saveConditions($rule, $validated['conditions'] ?? []);
+                $this->saveConclusions($rule, $validated['conclusions'] ?? []);
+            });
 
             return redirect()->route('admin.rules.show', $rule)
                 ->with('success', 'Aturan berhasil diperbarui.');
         } catch (\Throwable $e) {
-            DB::rollBack();
 
             return back()->with('error', 'Gagal memperbarui aturan. Silakan coba lagi.')->withInput();
         }
@@ -182,21 +180,18 @@ class RuleController extends Controller
         $rule = Rule::findOrFail($id);
 
         try {
-            DB::beginTransaction();
+            DB::transaction(function () use ($rule): void {
+                // Delete conditions and conclusions first
+                $rule->conditions()->delete();
+                $rule->conclusions()->delete();
 
-            // Delete conditions and conclusions first
-            $rule->conditions()->delete();
-            $rule->conclusions()->delete();
-
-            // Delete rule (history referencing old inference results remains)
-            $rule->delete();
-
-            DB::commit();
+                // Delete rule (history referencing old inference results remains)
+                $rule->delete();
+            });
 
             return redirect()->route('admin.rules.index')
                 ->with('success', 'Aturan berhasil dihapus. Riwayat diagnosis lama tetap tersimpan.');
         } catch (\Throwable $e) {
-            DB::rollBack();
 
             return back()->with('error', 'Gagal menghapus aturan. Silakan coba lagi.');
         }
@@ -220,13 +215,31 @@ class RuleController extends Controller
         // Validate each condition
         $rules = [];
         foreach ($request->input('conditions', []) as $index => $condition) {
-            $rules["conditions.{$index}.fact_key"] = 'required|string|max:255';
-            $rules["conditions.{$index}.operator"] = 'required|in:' . implode(',', self::SUPPORTED_OPERATORS);
+            $rules["conditions.{$index}.fact_key"] = [
+                'required',
+                'string',
+                'max:255',
+                ValidationRule::in(array_merge(
+                    array_keys(config('consultation.fields', [])),
+                    ['processor', 'ram_gb', 'storage_gb', 'rec_processor', 'rec_ram_gb', 'rec_storage_gb', 'rec_gpu', 'rec_weight_kg', 'rec_battery_wh', 'laptop_category'],
+                )),
+            ];
+            $rules["conditions.{$index}.operator"] = 'required|in:'.implode(',', self::SUPPORTED_OPERATORS);
             $rules["conditions.{$index}.expected_value"] = 'required';
         }
 
         foreach ($request->input('conclusions', []) as $index => $conclusion) {
-            $rules["conclusions.{$index}.conclusion_code"] = 'required|string|max:255';
+            $rules["conclusions.{$index}.conclusion_code"] = [
+                'required',
+                'string',
+                'max:255',
+                ValidationRule::in([
+                    'rec_processor', 'rec_ram_gb', 'rec_storage_gb', 'rec_gpu', 'rec_weight_kg',
+                    'rec_battery_wh', 'laptop_category', 'brand_preference', 'weight_preference',
+                    'use_case', 'usage_target', 'ram_minimum', 'storage_minimum', 'battery_minimum',
+                    'graphics_required',
+                ]),
+            ];
             $rules["conclusions.{$index}.conclusion_value"] = 'required';
         }
 
@@ -236,22 +249,45 @@ class RuleController extends Controller
         foreach ($request->input('conditions', []) as $index => $condition) {
             $operator = $condition['operator'];
             $value = $condition['expected_value'];
+            $factKey = $condition['fact_key'];
 
             if (in_array($operator, self::ARRAY_OPERATORS)) {
-                if (!is_array($value) || count($value) === 0) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                if (! is_array($value) || count($value) === 0) {
+                    throw ValidationException::withMessages([
                         "conditions.{$index}.expected_value" => "Operator {$operator} membutuhkan array nilai.",
                     ]);
                 }
             }
 
             if (in_array($operator, self::NULL_OPERATORS)) {
-                // null/not_null do not use expected_value
                 continue;
             }
 
+            $isNumericField = in_array($factKey, ['ram_gb', 'storage_gb', 'rec_ram_gb', 'rec_storage_gb', 'rec_weight_kg', 'rec_battery_wh'], true);
+            $isNumericOperator = in_array($operator, ['greater_than', 'greater_than_or_equal', 'less_than', 'less_than_or_equal'], true);
+            if ($isNumericOperator && (! $isNumericField || ! is_numeric($value))) {
+                throw ValidationException::withMessages([
+                    "conditions.{$index}.expected_value" => 'Operator numerik membutuhkan fakta dan nilai numerik yang didukung.',
+                ]);
+            }
+
+            if ($isNumericField && ! is_numeric($value)) {
+                throw ValidationException::withMessages([
+                    "conditions.{$index}.expected_value" => 'Fakta ini membutuhkan nilai numerik.',
+                ]);
+            }
+
+            if ($factKey === 'application' && $operator === 'contains_all') {
+                $allowed = config('consultation.allowed_values.application', []);
+                if (array_diff($value, $allowed) !== []) {
+                    throw ValidationException::withMessages([
+                        "conditions.{$index}.expected_value" => 'Nilai aplikasi tidak dikenal.',
+                    ]);
+                }
+            }
+
             if (is_array($value)) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     "conditions.{$index}.expected_value" => "Operator {$operator} membutuhkan nilai scalar.",
                 ]);
             }
