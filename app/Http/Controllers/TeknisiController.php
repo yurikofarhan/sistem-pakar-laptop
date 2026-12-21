@@ -56,7 +56,7 @@ class TeknisiController extends Controller
                     ->when(! $user->canAccessAdmin(), fn ($q) => $q->where('submitted_by', '!=', $user->id))
                     ->count(),
             ],
-            'recent' => LaptopSpec::with(['submittedBy:id,name'])
+            'recent' => LaptopSpec::with(['submitter:id,name'])
                 ->where('submitted_by', $user->id)
                 ->latest()
                 ->limit(5)
@@ -66,7 +66,7 @@ class TeknisiController extends Controller
 
     public function index(Request $request)
     {
-        $query = LaptopSpec::query()->with(['submittedBy:id,name', 'verifiedBy:id,name']);
+        $query = LaptopSpec::query()->with(['submitter:id,name', 'verifier:id,name']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -166,6 +166,18 @@ class TeknisiController extends Controller
             ->with('success', 'Perubahan diajukan ulang untuk verifikasi.');
     }
 
+    public function destroy(Request $request, LaptopSpec $laptop)
+    {
+        $this->authorizeManage($request, $laptop);
+
+        abort_unless($laptop->verification_status === 'pending', 422, 'Hanya pengajuan yang menunggu verifikasi yang dapat dihapus.');
+
+        $laptop->delete();
+
+        return redirect()->route('teknisi.submissions.index')
+            ->with('success', 'Pengajuan berhasil dihapus.');
+    }
+
     public function submissions(Request $request)
     {
         $specs = LaptopSpec::query()
@@ -186,7 +198,7 @@ class TeknisiController extends Controller
         abort_unless($user->canAccessAdmin(), 403);
 
         $specs = LaptopSpec::query()
-            ->with(['submittedBy:id,name'])
+            ->with(['submitter:id,name'])
             ->where('verification_status', 'pending')
             ->oldest()
             ->paginate(10)

@@ -12,7 +12,7 @@
                                 <StatusBadge variant="warning">Menunggu</StatusBadge>
                             </div>
                             <p class="mt-1 text-sm text-ink-soft">
-                                Diajukan oleh {{ spec.submittedBy?.name ?? '—' }} ·
+                                Diajukan oleh {{ spec.submitter?.name ?? '—' }} ·
                                 {{ formatDate(spec.created_at) }}
                             </p>
 
@@ -24,9 +24,15 @@
                             </dl>
                         </div>
 
-                        <p class="shrink-0 text-sm font-medium text-amber-700 dark:text-amber-300">
-                            Menunggu persetujuan admin
-                        </p>
+                        <div class="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
+                            <p class="text-sm font-medium text-amber-700 dark:text-amber-300">
+                                Menunggu persetujuan admin
+                            </p>
+                            <div class="flex items-center gap-2">
+                                <Button variant="primary" :disabled="processing" @click="openApprove(spec)">Setujui</Button>
+                                <Button variant="danger" :disabled="processing" @click="openReject(spec)">Tolak</Button>
+                            </div>
+                        </div>
                     </div>
                 </li>
             </ul>
@@ -97,7 +103,7 @@ interface Spec {
     storage_gb: number;
     graphics: string;
     created_at: string;
-    submittedBy?: { name: string } | null;
+    submitter?: { name: string } | null;
 }
 
 const props = defineProps<{

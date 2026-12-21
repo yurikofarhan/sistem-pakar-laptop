@@ -52,7 +52,7 @@ const staticRoutes: Record<string, string> = {
     'profile.password': '/profile/password',
 };
 
-const parametricRoutes: Record<string, (param: string | number) => string> = {
+const parametricRoutes: Record<string, (...params: Array<string | number>) => string> = {
     'admin.laptops.show': (id) => `/admin/laptops/${encodeURIComponent(String(id))}`,
     'admin.laptops.edit': (id) => `/admin/laptops/${encodeURIComponent(String(id))}/edit`,
     'admin.laptops.update': (id) => `/admin/laptops/${encodeURIComponent(String(id))}`,
@@ -61,8 +61,8 @@ const parametricRoutes: Record<string, (param: string | number) => string> = {
     'admin.questions.show': (id) => `/admin/questions/${encodeURIComponent(String(id))}`,
     'admin.questions.edit': (id) => `/admin/questions/${encodeURIComponent(String(id))}/edit`,
     'admin.questions.update': (id) => `/admin/questions/${encodeURIComponent(String(id))}`,
-    'admin.questions.options.edit': (id) => `/admin/questions/${encodeURIComponent(String(id))}/options/edit`,
-    'admin.questions.options.update': (id) => `/admin/questions/${encodeURIComponent(String(id))}/options/update`,
+    'admin.questions.options.edit': (questionId, optionId) => `/admin/questions/${encodeURIComponent(String(questionId))}/options/${encodeURIComponent(String(optionId))}/edit`,
+    'admin.questions.options.update': (questionId, optionId) => `/admin/questions/${encodeURIComponent(String(questionId))}/options/${encodeURIComponent(String(optionId))}`,
     'admin.sessions.show': (id) => `/admin/sessions/${encodeURIComponent(String(id))}`,
     'admin.rules.show': (id) => `/admin/rules/${encodeURIComponent(String(id))}`,
     'admin.rules.edit': (id) => `/admin/rules/${encodeURIComponent(String(id))}/edit`,
@@ -73,11 +73,12 @@ const parametricRoutes: Record<string, (param: string | number) => string> = {
     'diagnostic-sessions.show': (id) => `/diagnostic-sessions/${encodeURIComponent(String(id))}`,
     'teknisi.laptops.edit': (id) => `/teknisi/laptops/${encodeURIComponent(String(id))}/edit`,
     'teknisi.laptops.update': (id) => `/teknisi/laptops/${encodeURIComponent(String(id))}`,
+    'teknisi.laptops.destroy': (id) => `/teknisi/laptops/${encodeURIComponent(String(id))}`,
     'admin.verifications.approve': (id) => `/admin/verifications/${encodeURIComponent(String(id))}/approve`,
     'admin.verifications.reject': (id) => `/admin/verifications/${encodeURIComponent(String(id))}/reject`,
 };
 
-export function route(name: string, param?: string | number): string {
+export function route(name: string, ...params: Array<string | number>): string {
     // Dukung pemanggilan route('/') apa adanya.
     if (name.startsWith('/')) {
         return name;
@@ -85,7 +86,7 @@ export function route(name: string, param?: string | number): string {
 
     const builder = parametricRoutes[name];
     if (builder) {
-        return builder(param ?? '');
+        return builder(...(params.length > 0 ? params : ['']));
     }
 
     const url = staticRoutes[name];

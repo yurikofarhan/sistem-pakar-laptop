@@ -32,7 +32,7 @@
                             <td class="px-6 py-4 text-sm font-medium text-ink">{{ spec.brand }} {{ spec.model }}</td>
                             <td class="px-6 py-4 text-sm text-ink-soft">{{ spec.processor }}</td>
                             <td class="px-6 py-4 text-sm text-ink-soft">{{ spec.ram_gb }} GB / {{ spec.storage_gb }} GB</td>
-                            <td class="px-6 py-4 text-sm text-ink-soft">{{ spec.submittedBy?.name ?? '—' }}</td>
+                            <td class="px-6 py-4 text-sm text-ink-soft">{{ spec.submitter?.name ?? '—' }}</td>
                             <td class="px-6 py-4">
                                 <StatusBadge :variant="statusVariant(spec.verification_status)">{{ statusLabel(spec.verification_status) }}</StatusBadge>
                             </td>
@@ -87,7 +87,7 @@ interface Spec {
     storage_gb: number;
     verification_status: 'pending' | 'verified' | 'rejected';
     submitted_by?: number | null;
-    submittedBy?: { name: string } | null;
+    submitter?: { name: string } | null;
 }
 
 const props = defineProps<{

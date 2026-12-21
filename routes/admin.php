@@ -68,6 +68,7 @@ Route::middleware(['web', 'auth', 'teknisi'])->prefix('teknisi')->name('teknisi.
     Route::post('/laptops', [TeknisiController::class, 'store'])->name('laptops.store');
     Route::get('/laptops/{laptop}/edit', [TeknisiController::class, 'edit'])->name('laptops.edit');
     Route::put('/laptops/{laptop}', [TeknisiController::class, 'update'])->name('laptops.update');
+    Route::delete('/laptops/{laptop}', [TeknisiController::class, 'destroy'])->name('laptops.destroy');
 
     Route::get('/submissions', [TeknisiController::class, 'submissions'])->name('submissions.index');
     Route::get('/verification-history', [TeknisiController::class, 'history'])->name('verifications.history');

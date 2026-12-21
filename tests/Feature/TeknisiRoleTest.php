@@ -328,6 +328,86 @@ class TeknisiRoleTest extends TestCase
         ]);
     }
 
+    public function test_daftar_spesifikasi_teknisi_mengirim_id_pengaju_dan_relasi_submitter(): void
+    {
+        $teknisi = $this->teknisi();
+        LaptopSpec::factory()->create([
+            'verification_status' => 'pending',
+            'submitted_by' => $teknisi->id,
+        ]);
+
+        $this->actingAs($teknisi)
+            ->get(route('teknisi.laptops.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Teknisi/Laptop/Index')
+                ->where('specs.data.0.submitted_by', $teknisi->id)
+                ->where('specs.data.0.submitter.name', $teknisi->name)
+            );
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.verifications.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Teknisi/Verification/Index')
+                ->where('specs.data.0.submitter.name', $teknisi->name)
+            );
+    }
+
+    public function test_teknisi_dapat_menghapus_pengajuan_pending_miliknya(): void
+    {
+        $teknisi = $this->teknisi();
+        $spec = LaptopSpec::factory()->create([
+            'verification_status' => 'pending',
+            'submitted_by' => $teknisi->id,
+        ]);
+        $spec->verifications()->create([
+            'submitted_by' => $teknisi->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($teknisi)
+            ->delete(route('teknisi.laptops.destroy', $spec->id))
+            ->assertRedirect(route('teknisi.submissions.index'));
+
+        $this->assertDatabaseMissing('laptop_specs', ['id' => $spec->id]);
+        $this->assertDatabaseMissing('laptop_verifications', ['laptop_spec_id' => $spec->id]);
+    }
+
+    public function test_teknisi_tidak_dapat_menghapus_pengajuan_teknisi_lain(): void
+    {
+        $pemilik = $this->teknisi();
+        $teknisiLain = $this->teknisi();
+        $spec = LaptopSpec::factory()->create([
+            'verification_status' => 'pending',
+            'submitted_by' => $pemilik->id,
+        ]);
+
+        $this->actingAs($teknisiLain)
+            ->delete(route('teknisi.laptops.destroy', $spec->id))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('laptop_specs', ['id' => $spec->id]);
+    }
+
+    public function test_teknisi_tidak_dapat_menghapus_pengajuan_terverifikasi_atau_ditolak(): void
+    {
+        $teknisi = $this->teknisi();
+
+        foreach (['verified', 'rejected'] as $status) {
+            $spec = LaptopSpec::factory()->create([
+                'verification_status' => $status,
+                'submitted_by' => $teknisi->id,
+            ]);
+
+            $this->actingAs($teknisi)
+                ->delete(route('teknisi.laptops.destroy', $spec->id))
+                ->assertStatus(422);
+
+            $this->assertDatabaseHas('laptop_specs', ['id' => $spec->id]);
+        }
+    }
+
     public function test_admin_menyimpan_spesifikasi_langsung_verified(): void
     {
         $admin = $this->admin();
