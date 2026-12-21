@@ -72,12 +72,12 @@
         </div>
 
         <!-- Info read-only -->
-        <div class="bg-canvas border border-line rounded-xl p-6">
+        <div class="bg-surface border border-line rounded-xl p-6">
           <p class="text-sm font-semibold text-ink mb-4">Konfigurasi tetap (tidak bisa diubah):</p>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div>
               <p class="text-ink-soft mb-1">Field Key</p>
-              <code class="font-mono font-semibold text-ink bg-surface px-2 py-1 rounded">{{ question.field_key }}</code>
+              <code class="font-mono font-semibold text-ink bg-canvas px-2 py-1 rounded">{{ question.field_key }}</code>
             </div>
             <div>
               <p class="text-ink-soft mb-1">Tipe Isian</p>

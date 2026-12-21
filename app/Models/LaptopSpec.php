@@ -55,12 +55,12 @@ class LaptopSpec extends Model
         return $query->where('verification_status', 'verified');
     }
 
-    public function submittedBy(): BelongsTo
+    public function submitter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'submitted_by');
     }
 
-    public function verifiedBy(): BelongsTo
+    public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
     }

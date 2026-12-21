@@ -89,8 +89,7 @@
                 </span>
                 <Link
                   v-if="option.is_active"
-                  :href="route('admin.questions.options.edit', question.id)"
-                  :data="{ option: option.id }"
+                  :href="route('admin.questions.options.edit', question.id, option.id)"
                   class="px-4 py-2 bg-surface text-ink border border-line rounded-lg text-sm font-medium hover:bg-canvas transition-colors"
                 >
                   Edit

@@ -29,13 +29,29 @@
                             </td>
                             <td class="px-6 py-4 text-sm text-ink-soft">{{ formatDate(spec.created_at) }}</td>
                             <td class="px-6 py-4 text-right">
-                                <Link
-                                    v-if="spec.verification_status === 'rejected'"
-                                    :href="route('teknisi.laptops.edit', spec.id)"
-                                    class="text-sm font-semibold text-primary hover:underline"
-                                >
-                                    Perbaiki & Ajukan Ulang
-                                </Link>
+                                <div v-if="spec.verification_status === 'rejected'" class="flex justify-end">
+                                    <Link
+                                        :href="route('teknisi.laptops.edit', spec.id)"
+                                        class="text-sm font-semibold text-primary hover:underline"
+                                    >
+                                        Perbaiki & Ajukan Ulang
+                                    </Link>
+                                </div>
+                                <div v-else-if="spec.verification_status === 'pending'" class="flex items-center justify-end gap-3">
+                                    <Link
+                                        :href="route('teknisi.laptops.edit', spec.id)"
+                                        class="text-sm font-semibold text-primary hover:underline"
+                                    >
+                                        Edit
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        class="text-sm font-semibold text-red-600 hover:underline dark:text-red-400"
+                                        @click="deleteTarget = spec"
+                                    >
+                                        Hapus
+                                    </button>
+                                </div>
                                 <span v-else class="text-xs text-muted">Tidak ada tindakan</span>
                             </td>
                         </tr>
@@ -52,16 +68,32 @@
                 <Button :href="route('teknisi.laptops.create')" variant="primary">Tambah Spesifikasi</Button>
             </template>
         </EmptyState>
+
+        <ConfirmModal
+            v-if="deleteTarget"
+            :show="deleteTarget !== null"
+            title="Hapus Pengajuan"
+            :confirm-label="isDeleting ? 'Memproses...' : 'Hapus'"
+            cancel-label="Batal"
+            variant="danger"
+            :loading="isDeleting"
+            @confirm="confirmDelete"
+            @cancel="deleteTarget = null"
+        >
+            Pengajuan <strong class="text-ink">{{ deleteTarget.brand }} {{ deleteTarget.model }}</strong>
+            akan dihapus permanen beserta riwayat verifikasinya.
+        </ConfirmModal>
     </AdminLayout>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
 import { route } from '@/route';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Button from '@/components/Button.vue';
 import Card from '@/components/Card.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import Pagination from '@/components/Pagination.vue';
@@ -94,6 +126,22 @@ const paginationMeta = computed(() => ({
     total: props.specs.total,
     perPage: props.specs.per_page,
 }));
+
+const deleteTarget = ref<Spec | null>(null);
+const isDeleting = ref(false);
+
+const confirmDelete = () => {
+    if (!deleteTarget.value) return;
+
+    isDeleting.value = true;
+    router.delete(route('teknisi.laptops.destroy', deleteTarget.value.id), {
+        preserveScroll: true,
+        onFinish: () => {
+            isDeleting.value = false;
+            deleteTarget.value = null;
+        },
+    });
+};
 
 const statusVariant = (value: string) =>
     value === 'verified' ? 'success' : value === 'rejected' ? 'danger' : 'warning';

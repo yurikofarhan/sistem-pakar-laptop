@@ -36,6 +36,12 @@ test('parameter route di-encode', () => {
     assert.equal(route('admin.users.role', '../etc'), '/admin/users/..%2Fetc/role');
 });
 
+test('route admin.questions.options.edit dan update memakai parameter question dan option', () => {
+    assert.equal(route('admin.questions.options.edit', 1, 4), '/admin/questions/1/options/4/edit');
+    assert.equal(route('admin.questions.options.update', 1, 4), '/admin/questions/1/options/4');
+    assert.equal(route('admin.questions.options.edit', '../x', 'a/b'), '/admin/questions/..%2Fx/options/a%2Fb/edit');
+});
+
 /** Kumpulkan semua file .vue/.ts yang bisa memanggil route(). */
 function sourceFiles(dir) {
     const out = [];
